@@ -1,0 +1,33 @@
+/* Pharmacy desk (pharmacy-desk.html). Builds on app.css, doctor.css and finance.css. */
+.al-list { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 8px; }
+.al-list li { display: flex; align-items: center; gap: 12px; background: var(--paper); border-radius: 22px; padding: 10px 16px; }
+.al-list .txt { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.al-list .nm { font-weight: 700; }
+.al-list .why { color: var(--muted); font-size: .9rem; }
+.al-list .calm { color: var(--accent-text); font-weight: 600; background: var(--mint); }
+
+.stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat .v.bad { color: #a8352b; }
+.health { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--track); margin: 16px 0 8px; gap: 2px; }
+.health span { display: block; height: 100%; }
+.health .g-ok { background: var(--sage); }
+.health .g-low { background: #e0a21a; }
+.health .g-out { background: #d1493d; }
+.health .g-exp { background: #9aa5a0; }
+
+.levels { list-style: none; margin: 0; padding: 0; }
+.lv { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 44px; align-items: center; gap: 14px; padding: 11px 2px; border-top: 1px solid var(--line); }
+.lv:first-child { border-top: 0; }
+.lv .txt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.lv .nm { font-weight: 600; }
+.lvbar { height: 8px; background: var(--track); border-radius: 999px; overflow: hidden; display: block; }
+.lvbar span { display: block; height: 100%; background: var(--sage); border-radius: 999px; }
+.lv.low .lvbar span { background: #e0a21a; }
+.lv.out .lvbar span, .lv.expired .lvbar span { background: #b9c2bd; }
+.lv .q { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+@media (max-width: 760px) {
+    .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lv { grid-template-columns: minmax(0, 1fr) 40px; }
+    .lv .lvbar { grid-column: 1 / -1; order: 3; }
+}

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add staff - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell narrow">
+
+    <header class="topbar">
+        <a class="back" href="staff.html"><i data-i="arrow-left"></i> Staff</a>
+    </header>
+
+    <h1 class="page-title">Add staff</h1>
+
+    <div class="note ok" id="ok" hidden>
+        <i data-i="check-circle-fill"></i>
+        <div>
+            <span id="okText"></span>
+            <div class="links"><a class="btn-quiet btn-small" href="staff.html">Back to staff</a></div>
+        </div>
+    </div>
+
+    <form class="panel" id="f" novalidate>
+
+        <div class="field">
+            <label for="role">Role</label>
+            <div class="pill">
+                <select id="role">
+                    <option value="">Choose a role</option>
+                    <option value="DOC">Doctor</option>
+                    <option value="PHM">Pharmacist</option>
+                    <option value="LAB">Lab technician</option>
+                    <option value="REC">Receptionist</option>
+                    <option value="BIL">Billing staff</option>
+                    <option value="ADM">Administrator</option>
+                </select>
+            </div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="name">Full name</label>
+            <div class="pill"><input id="name" type="text" placeholder="Jane Smith" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="email">Email (this is their login)</label>
+            <div class="pill"><input id="email" type="email" placeholder="jane.smith@fahospital.example" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="password">Temporary password</label>
+            <div class="pill"><input id="password" type="text" placeholder="At least 8 characters, a letter and a number" autocomplete="off"></div>
+            <div class="field-error"></div>
+            <p class="fhint">Tell it to them in person. You can set a new one later on the edit page.</p>
+        </div>
+
+        <div class="field">
+            <label for="dept">Department</label>
+            <div class="pill"><select id="dept"><option value="">Not assigned</option></select></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="phone">Phone number</label>
+            <div class="pill"><input id="phone" type="tel" placeholder="07700 900321" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <!-- These fields appear only for the roles that need them -->
+        <div class="field" id="specialtyField" hidden>
+            <label for="specialty">Specialty</label>
+            <div class="pill"><input id="specialty" type="text" placeholder="Cardiology" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field" id="licenceField" hidden>
+            <label for="licence">Licence number</label>
+            <div class="pill"><input id="licence" type="text" placeholder="GMC1234567" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field" id="counterField" hidden>
+            <label for="counter">Pharmacy counter</label>
+            <div class="pill">
+                <select id="counter">
+                    <option value="">Choose a counter</option>
+                    <option>Counter 1</option>
+                    <option>Counter 2</option>
+                    <option>Counter 3</option>
+                </select>
+            </div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field" id="sectionField" hidden>
+            <label for="section">Lab section</label>
+            <div class="pill">
+                <select id="section">
+                    <option value="">Choose a section</option>
+                    <option>Blood tests</option>
+                    <option>Imaging</option>
+                    <option>Microbiology</option>
+                </select>
+            </div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="actions">
+            <a class="btn-quiet" href="staff.html">Cancel</a>
+            <button class="btn-main" type="submit">Add staff member</button>
+        </div>
+    </form>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var f = $('f'), role = $('role'), ok = $('ok');
+        var ROLE_NAMES = { DOC: 'Doctor', PHM: 'Pharmacist', LAB: 'Lab technician', REC: 'Receptionist', BIL: 'Billing staff', ADM: 'Administrator' };
+
+        /* Which extra fields each role needs */
+        var extra = {
+            DOC: ['specialtyField', 'licenceField'],
+            PHM: ['licenceField', 'counterField'],
+            LAB: ['sectionField']
+        };
+        var allExtra = ['specialtyField', 'licenceField', 'counterField', 'sectionField'];
+
+        function visible(id) { return !$(id).hidden; }
+        function fillDepts() { var keep = $('dept').value; $('dept').innerHTML = '<option value="">Not assigned</option>' + HMS.flow.departments().map(function (d) { return '<option>' + d + '</option>'; }).join(''); $('dept').value = keep; }
+        fillDepts(); HMS.flow.on(fillDepts); HMS.flow.pullStaff(true);
+
+        var checks = {
+            role: function () { return role.value ? '' : 'Choose a role.'; },
+            name: function () { return HMS.rules.fullName($('name').value, 'Full name'); },
+            phone: function () { return HMS.rules.phone($('phone').value, 'Phone number'); },
+            email: function () { var v = $('email').value.trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Enter a full email address, like name@example.com.'; },
+            password: function () {
+                var v = $('password').value;
+                if (v.length < 8) return 'The password needs at least 8 characters.';
+                return /[A-Za-z]/.test(v) && /\d/.test(v) ? '' : 'Use at least one letter and one number.';
+            },
+            specialty: function () { return visible('specialtyField') ? HMS.rules.name($('specialty').value, 'Specialty') : ''; },
+            licence: function () {
+                if (!visible('licenceField')) return '';
+                var v = $('licence').value.trim();
+                if (!v) return 'Licence number is required.';
+                if (!/^[A-Za-z0-9-]{5,}$/.test(v)) return 'Use letters and numbers only, at least 5 characters.';
+                return '';
+            },
+            counter: function () { return visible('counterField') && !$('counter').value ? 'Choose a counter.' : ''; },
+            section: function () { return visible('sectionField') && !$('section').value ? 'Choose a lab section.' : ''; }
+        };
+        Object.keys(checks).forEach(function (k) { HMS.watch($(k), checks[k]); });
+
+        role.addEventListener('change', function () {
+            var show = extra[role.value] || [];
+            allExtra.forEach(function (id) {
+                $(id).hidden = show.indexOf(id) === -1;
+            });
+            ['specialty', 'licence', 'counter', 'section'].forEach(function (k) { HMS.showError($(k), ''); });
+        });
+
+        f.addEventListener('submit', function (e) {
+            e.preventDefault();
+            ok.hidden = true;
+            var first = null;
+            Object.keys(checks).forEach(function (k) {
+                var el = $(k);
+                if (!HMS.showError(el, checks[k]()) && !first) first = el;
+            });
+            if (first) { first.focus(); return; }
+
+            var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+            HMS.flow.createStaff({
+                role: ROLE_NAMES[role.value], name: $('name').value, email: $('email').value, password: $('password').value, dept: $('dept').value,
+                phone: $('phone').value, specialty: $('specialty').value, licence: $('licence').value, counter: $('counter').value, section: $('section').value
+            }).then(function (res) {
+                btn.disabled = false;
+                if (!res.ok) {
+                    if (res.errors) Object.keys(res.errors).forEach(function (k) { if ($(k)) HMS.showError($(k), res.errors[k]); });
+                    else { $('okText').textContent = res.error; ok.hidden = false; }
+                    return;
+                }
+                $('okText').textContent = res.message;
+                ok.hidden = false;
+                f.reset();
+                allExtra.forEach(function (x) { $(x).hidden = true; });
+                Object.keys(checks).forEach(function (k) { HMS.showError($(k), ''); });
+                ok.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            });
+        });
+    })();
+</script>
+</body>
+</html>

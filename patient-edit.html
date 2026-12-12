@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit patient - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/edit.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Receptionist">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell ed-shell">
+
+    <header class="topbar">
+        <a class="back" href="patients.html"><i data-i="arrow-left"></i> Patients</a>
+    </header>
+
+    <div id="missing" hidden>
+        <div class="ed-card" style="text-align:center;padding:44px 20px">
+            <h2 style="font-family:var(--serif);font-size:1.5rem">We could not find that patient</h2>
+            <p class="lead">The record may have been removed. <a href="patients.html">Back to patients</a>.</p>
+        </div>
+    </div>
+
+    <div id="page" hidden>
+        <div class="ed-head">
+            <h1 class="page-title">Edit patient</h1>
+        </div>
+
+        <div class="note ok" id="ok" role="status" hidden>
+            <i data-i="check-circle-fill"></i>
+            <div><span id="okText"></span>
+                <div class="links"><a class="btn-quiet btn-small" href="patients.html">Back to patients</a></div>
+            </div>
+        </div>
+
+        <div class="ed-grid">
+
+            <aside class="ed-side" aria-label="Patient summary">
+                <section class="ed-card ed-who">
+                    <div class="ed-av" id="av">AO</div>
+                    <h2 id="sName">Patient</h2>
+                    <p class="sub" id="sId"></p>
+                    <span class="chip ok" id="sStatus">Active</span>
+                    <dl>
+                        <div><dt>Age</dt><dd id="sAge">-</dd></div>
+                        <div><dt>Phone</dt><dd id="sPhone">-</dd></div>
+                        <div><dt>Last updated</dt><dd id="sUpd">Not yet</dd></div>
+                    </dl>
+                </section>
+
+                <section class="ed-card" aria-labelledby="cH">
+                    <h2 id="cH">Record completeness</h2>
+                    <div class="ring-row">
+                        <div class="ring" id="ring" style="--p:0"><b id="pct">0%</b></div>
+                        <div class="t"><strong id="cTitle"></strong><span id="cSub"></span></div>
+                    </div>
+                    <ul class="miss" id="miss"></ul>
+                    <p class="all-set" id="allSet" hidden><i data-i="check-circle-fill"></i> Nothing missing. Well done.</p>
+                </section>
+            </aside>
+
+            <div class="ed-main">
+                <form id="f" novalidate>
+
+                    <section class="ed-card" aria-labelledby="h1">
+                        <h2 id="h1">Personal details</h2>
+                        <p class="lead">As they appear on the patient's ID.</p>
+
+                        <div class="field">
+                            <label for="name">Full name</label>
+                            <div class="pill"><input id="name" type="text" autocomplete="off"></div>
+                            <div class="field-error"></div>
+                        </div>
+                        <div class="cols2">
+                            <div class="field">
+                                <label for="dob">Date of birth <span class="age-pill" id="agePill"></span></label>
+                                <div class="pill"><input id="dob" type="date"></div>
+                                <div class="field-error"></div>
+                            </div>
+                            <div class="field">
+                                <label for="gender">Gender</label>
+                                <div class="pill">
+                                    <select id="gender">
+                                        <option value="">Not recorded</option>
+                                        <option>Female</option><option>Male</option><option>Other</option>
+                                    </select>
+                                </div>
+                                <div class="field-error"></div>
+                            </div>
+                        </div>
+                        <div class="field" id="guardianField" hidden>
+                            <label for="guardian">Parent or guardian</label>
+                            <div class="pill"><input id="guardian" type="text" placeholder="Name of the responsible adult" autocomplete="off"></div>
+                            <div class="field-error"></div>
+                            <p class="fhint">Needed for patients under 18.</p>
+                        </div>
+                        <div class="field" style="margin-bottom:0">
+                            <label for="bloodGroup">Blood group</label>
+                            <div class="pill">
+                                <select id="bloodGroup">
+                                    <option value="">Not recorded</option>
+                                    <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                                    <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+                                </select>
+                            </div>
+                            <div class="field-error"></div>
+                        </div>
+                    </section>
+
+                    <section class="ed-card" aria-labelledby="h2" style="margin-top:20px">
+                        <h2 id="h2">Contact</h2>
+                        <p class="lead">Used for reminders and delay messages.</p>
+                        <div class="cols2">
+                            <div class="field">
+                                <label for="phone">Phone number</label>
+                                <div class="pill"><input id="phone" type="tel" autocomplete="off"></div>
+                                <div class="field-error"></div>
+                                <p class="fnote" id="phoneNote" hidden></p>
+                            </div>
+                            <div class="field">
+                                <label for="email">Email <span class="muted">(optional)</span></label>
+                                <div class="pill"><input id="email" type="email" placeholder="name@example.com" autocomplete="off"></div>
+                                <div class="field-error"></div>
+                            </div>
+                        </div>
+                        <div class="field" style="margin-bottom:0">
+                            <label for="address">Address</label>
+                            <textarea class="area" id="address" rows="2" placeholder="House number, street, town and postcode"></textarea>
+                            <div class="field-error"></div>
+                        </div>
+                    </section>
+
+                    <section class="ed-card" aria-labelledby="h3" style="margin-top:20px">
+                        <h2 id="h3">Emergency contact</h2>
+                        <p class="lead">Who we call if something happens during a visit.</p>
+                        <div class="cols2">
+                            <div class="field">
+                                <label for="emName">Name</label>
+                                <div class="pill"><input id="emName" type="text" autocomplete="off"></div>
+                                <div class="field-error"></div>
+                            </div>
+                            <div class="field">
+                                <label for="emRelation">Relationship</label>
+                                <div class="pill">
+                                    <select id="emRelation">
+                                        <option value="">Not recorded</option>
+                                        <option>Spouse</option><option>Partner</option><option>Husband</option><option>Wife</option>
+                                        <option>Mother</option><option>Father</option><option>Son</option><option>Daughter</option>
+                                        <option>Brother</option><option>Sister</option><option>Friend</option><option>Other</option>
+                                    </select>
+                                </div>
+                                <div class="field-error"></div>
+                            </div>
+                        </div>
+                        <div class="field" style="margin-bottom:0">
+                            <label for="emPhone">Phone number</label>
+                            <div class="pill"><input id="emPhone" type="tel" autocomplete="off"></div>
+                            <div class="field-error"></div>
+                        </div>
+                    </section>
+
+                    <section class="ed-card" aria-labelledby="h4" style="margin-top:20px">
+                        <h2 id="h4">Allergies</h2>
+                        <p class="lead">The doctor sees these in the consultation. Please keep them accurate.</p>
+                        <div class="field" id="allergyField" style="margin-bottom:0">
+                            <span class="label" id="allergyLabel" style="display:block;font-weight:600;margin:0 0 8px 6px">Known allergies</span>
+                            <div class="achips" id="achips" aria-live="polite"></div>
+                            <div class="add-row">
+                                <div class="pill"><input id="aIn" type="text" placeholder="For example: penicillin, latex, peanuts" autocomplete="off" aria-labelledby="allergyLabel"></div>
+                                <button class="btn-quiet" type="button" id="aAdd"><i data-i="plus-lg"></i> Add</button>
+                            </div>
+                            <div class="field-error"></div>
+                            <label class="check"><input type="checkbox" id="noAll"> The patient has no known allergies</label>
+                        </div>
+                    </section>
+
+                    <section class="ed-card" id="statusCard" aria-labelledby="h5" style="margin-top:20px">
+                        <h2 id="h5">Record status</h2>
+                        <p class="lead">Inactive patients stay on record but cannot be booked.</p>
+                        <div class="field" style="margin-bottom:0">
+                            <label for="status">Status</label>
+                            <div class="pill">
+                                <select id="status">
+                                    <option>Active</option><option>Follow-up</option><option>New</option><option>Inactive</option>
+                                </select>
+                            </div>
+                            <div class="field-error"></div>
+                        </div>
+                    </section>
+                </form>
+
+                <section class="ed-card" aria-labelledby="hLogin" id="loginCard" hidden>
+                    <h2 id="hLogin">Patient online login</h2>
+                    <p class="lead" id="loginLead">Create a login so this patient can see their own records. They receive an email and choose their own password.</p>
+                    <div class="field">
+                        <label for="loginEmail">Patient's email</label>
+                        <div class="pill"><input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="off"></div>
+                        <div class="field-error"></div>
+                    </div>
+                    <p class="fnote" id="loginMsg" role="status" hidden></p>
+                    <button class="btn-main" type="button" id="loginBtn">Create login and email link</button>
+                </section>
+
+                <section class="ed-card" aria-labelledby="h6">
+                    <h2 id="h6">Change history</h2>
+                    <p class="lead">Every saved change, with who made it.</p>
+                    <ul class="hist" id="hist"></ul>
+                </section>
+
+                <div class="savebar" id="bar" role="region" aria-label="Unsaved changes" hidden>
+                    <span class="txt" id="barText">0 unsaved changes</span>
+                    <span class="btns">
+                        <button class="btn-quiet" type="button" id="discard">Discard</button>
+                        <button class="btn-main" type="button" id="review">Review and save</button>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog class="ed-dlg" id="dlg" aria-labelledby="dlgH">
+    <h2 id="dlgH">Check your changes</h2>
+    <p>Please check these before they are saved.</p>
+    <ul class="diff" id="diff"></ul>
+    <div class="actions">
+        <button class="btn-quiet" type="button" id="dlgBack">Go back</button>
+        <button class="btn-main" type="button" id="dlgOk">Save changes</button>
+    </div>
+</dialog>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script src="static/editor.js"></script>
+<script>
+    HMS.flow.ready(function () {
+        var me = Auth.user(), F = HMS.flow;
+        var isAdmin = me && me.role === 'Admin';
+        var id = new URLSearchParams(location.search).get('id');
+        var rec = F.patients.load().filter(function (p) { return p.id === id; })[0];
+        var $ = function (k) { return document.getElementById(k); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+        if (!rec) { $('missing').hidden = false; HMS.paint(document.body); return; }
+        $('page').hidden = false;
+        document.title = 'Edit ' + rec.name + ' - FA Hospital';
+        $('statusCard').hidden = !isAdmin;
+        var CHIP = { 'Active': 'ok', 'Follow-up': 'warn', 'New': 'sage', 'Inactive': 'mute' };
+        var NONE = 'No known allergies';
+
+        /* ---- Allergies: a small list, edited as one field ---- */
+        var allergies = [], noAll = $('noAll'), aIn = $('aIn');
+        function drawAllergies() {
+            $('achips').innerHTML = allergies.map(function (a, i) {
+                return '<span class="achip">' + esc(a) + '<button type="button" data-rm="' + i + '" aria-label="Remove ' + esc(a) + '">&times;</button></span>';
+            }).join('');
+            aIn.disabled = noAll.checked; $('aAdd').disabled = noAll.checked;
+        }
+        function addAllergy() {
+            var v = aIn.value.trim().replace(/\s+/g, ' ');
+            if (!v) return true;
+            var e = '';
+            if (v.length > 40) e = 'Keep each allergy under 40 characters.';
+            else if (!/^[\p{L}\d][\p{L}\d\s'.,()\/-]*$/u.test(v)) e = 'Use letters and numbers only.';
+            else if (allergies.some(function (a) { return a.toLowerCase() === v.toLowerCase(); })) e = v + ' is already in the list.';
+            if (!HMS.showError(aIn, e)) return false;
+            allergies.push(v); aIn.value = ''; drawAllergies(); ed && ed.refresh(); paintMissing();
+            return true;
+        }
+        $('aAdd').addEventListener('click', function () { if (addAllergy()) aIn.focus(); });
+        aIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addAllergy(); } });
+        $('achips').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-rm]'); if (!b) return;
+            allergies.splice(+b.getAttribute('data-rm'), 1); drawAllergies(); ed.refresh(); paintMissing(); aIn.focus();
+        });
+        noAll.addEventListener('change', function () {
+            if (noAll.checked) { allergies = []; aIn.value = ''; HMS.showError(aIn, ''); }
+            drawAllergies(); paintMissing();
+        });
+
+        /* ---- Fill the form from the record ---- */
+        var el = {};
+        ['name', 'dob', 'gender', 'bloodGroup', 'guardian', 'phone', 'email', 'address', 'emName', 'emRelation', 'emPhone', 'status']
+            .forEach(function (k) { el[k] = $(k); });
+        function fill(r) {
+            Object.keys(el).forEach(function (k) { el[k].value = r[k] == null ? '' : r[k]; });
+            allergies = (r.allergies || []).slice(); noAll.checked = !!r.noAllergies && !allergies.length;
+            drawAllergies(); syncAge();
+        }
+        el.dob.max = HMS.today();
+
+        function syncAge() {
+            var ok = el.dob.value && !HMS.rules.dob(el.dob.value, el.dob);
+            var a = ok ? HMS.age(el.dob.value) : null;
+            $('agePill').textContent = a == null ? '' : a + ' years old';
+            $('guardianField').hidden = !(a != null && a < 18);
+        }
+
+        /* ---- The fields the editor watches ---- */
+        function simple(k, label, fmt) {
+            return { key: k, label: label, el: el[k], fmt: fmt, read: function () { return el[k].value.trim().replace(/[ \t]+/g, ' '); }, write: function (v) { el[k].value = v; } };
+        }
+        var fields = [
+            simple('name', 'Full name'),
+            simple('dob', 'Date of birth', HMS.niceDate),
+            simple('gender', 'Gender'),
+            simple('guardian', 'Parent or guardian'),
+            simple('bloodGroup', 'Blood group'),
+            simple('phone', 'Phone number'),
+            simple('email', 'Email'),
+            simple('address', 'Address'),
+            simple('emName', 'Emergency contact name'),
+            simple('emRelation', 'Emergency contact relationship'),
+            simple('emPhone', 'Emergency contact phone'),
+            { key: 'allergies', label: 'Allergies', el: aIn,
+              read: function () { return noAll.checked ? NONE : allergies.join(', '); },
+              write: function (v) {
+                  noAll.checked = v === NONE; allergies = v && v !== NONE ? v.split(', ') : [];
+                  aIn.value = ''; HMS.showError(aIn, ''); drawAllergies();
+              } }
+        ];
+        if (isAdmin) fields.push(simple('status', 'Record status'));
+
+        /* ---- Checks (shown under each field) ---- */
+        function email(v) { v = v.trim(); return !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Enter a full email address, like name@example.com.'; }
+        var checks = {
+            name: function () { return HMS.rules.fullName(el.name.value, 'Full name'); },
+            dob: function () { return HMS.rules.dob(el.dob.value, el.dob); },
+            guardian: function () { return $('guardianField').hidden ? '' : HMS.rules.fullName(el.guardian.value, 'Parent or guardian name'); },
+            phone: function () { return HMS.rules.phone(el.phone.value, 'Phone number'); },
+            email: function () { return email(el.email.value); },
+            address: function () { return el.address.value.length > 160 ? 'Keep the address under 160 characters.' : ''; },
+            emName: function () {
+                if (!el.emName.value.trim()) return el.emPhone.value.trim() ? 'Add the name of the emergency contact.' : '';
+                return HMS.rules.name(el.emName.value, 'Emergency contact name');
+            },
+            emPhone: function () {
+                if (!el.emPhone.value.trim()) return el.emName.value.trim() ? 'Add the emergency contact\'s phone number.' : '';
+                var e = HMS.rules.phone(el.emPhone.value, 'Emergency contact phone');
+                if (e) return e;
+                return HMS.digits(el.emPhone.value) === HMS.digits(el.phone.value) ? 'The emergency contact needs a different number from the patient.' : '';
+            }
+        };
+        Object.keys(checks).forEach(function (k) { HMS.watch(el[k], checks[k]); });
+        el.dob.addEventListener('input', syncAge); el.dob.addEventListener('change', syncAge);
+        el.phone.addEventListener('input', function () { if (el.emPhone.value) HMS.showError(el.emPhone, checks.emPhone()); phoneNote(); });
+        el.emName.addEventListener('input', function () { if (el.emPhone.value || $('emPhone').closest('.pill').classList.contains('invalid')) HMS.showError(el.emPhone, checks.emPhone()); });
+        el.emPhone.addEventListener('input', function () { if (el.emName.closest('.pill').classList.contains('invalid')) HMS.showError(el.emName, checks.emName()); });
+
+        function phoneNote() {
+            var d = HMS.digits(el.phone.value), n = $('phoneNote');
+            var other = d.length > 6 ? F.patients.load().filter(function (p) { return p.id !== rec.id && HMS.digits(p.phone) === d; })[0] : null;
+            n.hidden = !other;
+            if (other) n.textContent = 'This number is also on the record of ' + other.name + ' (' + other.id + '). That is fine for family members.';
+        }
+
+        function validate() {
+            var first = null;
+            Object.keys(checks).forEach(function (k) { if (!HMS.showError(el[k], checks[k]()) && !first) first = el[k]; });
+            if (aIn.value.trim()) {
+                HMS.showError(aIn, 'Press Add to include "' + aIn.value.trim() + '", or clear the box.');
+                first = first || aIn;
+            }
+            if (first) { first.focus(); first.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
+            return true;
+        }
+
+        /* ---- Summary on the left ---- */
+        function current() {
+            var r = {};
+            Object.keys(el).forEach(function (k) { r[k] = el[k].value.trim(); });
+            r.allergies = allergies.slice(); r.noAllergies = noAll.checked;
+            return r;
+        }
+        function paintMissing() {
+            var cur = current(), miss = F.missing(cur), total = F.CHECKS.length, done = total - miss.length, pct = Math.round(done / total * 100);
+            $('ring').style.setProperty('--p', pct); $('pct').textContent = pct + '%';
+            $('cTitle').textContent = miss.length ? miss.length + (miss.length === 1 ? ' detail missing' : ' details missing') : 'Complete';
+            $('cSub').textContent = done + ' of ' + total + ' filled in';
+            $('miss').innerHTML = miss.map(function (m) { return '<li><button type="button" data-go="' + m.key + '">' + esc(m.label) + '</button></li>'; }).join('');
+            $('allSet').hidden = miss.length > 0;
+            HMS.paint($('allSet'));
+
+            $('sName').textContent = cur.name || rec.name;
+            var nm = (cur.name || rec.name).split(/\s+/);
+            $('av').textContent = ((nm[0] || '')[0] + ((nm[1] || '')[0] || '')).toUpperCase();
+            var st = isAdmin ? cur.status : rec.status;
+            $('sStatus').textContent = st; $('sStatus').className = 'chip ' + (CHIP[st] || 'mute');
+            $('sAge').textContent = cur.dob && !HMS.rules.dob(cur.dob, el.dob) ? HMS.age(cur.dob) + (cur.gender ? ', ' + cur.gender.toLowerCase() : '') : 'Not recorded';
+            $('sPhone').textContent = cur.phone || '-';
+        }
+        $('miss').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-go]'); if (!b) return;
+            var k = b.getAttribute('data-go'), t = k === 'allergies' ? aIn : el[k];
+            t.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { t.focus(); }, 250);
+        });
+
+        function history() {
+            var log = rec.log || [];
+            $('hist').innerHTML = log.length ? log.slice(0, 8).map(function (h) {
+                return '<li><div class="by">' + esc(h.by) + '</div><div class="at">' + HMS.when(h.at) + '</div><ul>' +
+                    h.changes.map(function (c) { return '<li>' + esc(c.label) + ': ' + (c.from === '' ? '<em>empty</em>' : esc(c.from)) + ' &rarr; ' + (c.to === '' ? '<em>empty</em>' : esc(c.to)) + '</li>'; }).join('') + '</ul></li>';
+            }).join('') : '<li><p class="none">No changes recorded yet.</p></li>';
+            $('sId').textContent = rec.id;
+            $('sUpd').textContent = rec.updatedAt ? HMS.when(rec.updatedAt) : 'Not yet';
+        }
+
+        /* ---- Wire up ---- */
+        var ed = null;
+        fill(rec);
+        ed = HMS.editor({
+            form: $('f'), fields: fields, bar: $('bar'), barText: $('barText'), discard: $('discard'), review: $('review'),
+            dialog: $('dlg'), list: $('diff'), back: $('dlgBack'), confirm: $('dlgOk'),
+            validate: validate,
+            clearError: function (f) { if (f.el.closest('.field') && f.el.closest('.field').querySelector('.field-error')) HMS.showError(f.el, ''); },
+            onChange: function () { syncAge(); paintMissing(); },
+            commit: function (changes) {
+                var upd = { name: el.name.value.trim().replace(/\s+/g, ' '), dob: el.dob.value, gender: el.gender.value, bloodGroup: el.bloodGroup.value,
+                            guardian: el.guardian.value.trim(), phone: el.phone.value.trim(), email: el.email.value.trim(), address: el.address.value.trim(),
+                            emName: el.emName.value.trim(), emRelation: el.emRelation.value, emPhone: el.emPhone.value.trim(),
+                            allergies: allergies.slice(), noAllergies: noAll.checked };
+                if (isAdmin) upd.status = el.status.value;
+                var entry = { at: new Date().toISOString(), by: me.first + ' ' + me.last + ' (' + (isAdmin ? 'Administrator' : 'Receptionist') + ')',
+                              changes: changes.map(function (c) { return { label: c.label, from: c.from, to: c.to }; }) };
+                rec = F.updatePatient(rec.id, upd, entry) || rec;
+                fill(rec);
+                document.title = 'Edit ' + rec.name + ' - FA Hospital';
+                history();
+                $('okText').textContent = 'Saved. ' + changes.length + (changes.length === 1 ? ' change' : ' changes') + ' to ' + rec.name + ' ' + (changes.length === 1 ? 'was' : 'were') + ' recorded.';
+                $('ok').hidden = false;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+        history(); paintMissing(); phoneNote();
+        HMS.paint(document.body);
+
+        /* Arriving from "Add" links: ?focus=email */
+        var want = new URLSearchParams(location.search).get('focus');
+        if (want && el[want]) setTimeout(function () { el[want].focus(); }, 200);
+    });
+</script>
+<script>
+    /* Reception creates the patient's online login. The server emails the patient a link to choose a password. */
+    (function () {
+        var code = new URLSearchParams(location.search).get('id');
+        var card = document.getElementById('loginCard');
+        if (!code || !card) return;
+        var btn = document.getElementById('loginBtn'), inp = document.getElementById('loginEmail'),
+            msg = document.getElementById('loginMsg'), lead = document.getElementById('loginLead');
+        function say(t, bad) { msg.hidden = !t; msg.textContent = t || ''; msg.style.color = bad ? '#b3261e' : ''; }
+        function json(r) { return r.json().catch(function () { return {}; }); }
+        fetch('/api/patients/' + encodeURIComponent(code) + '/login', { credentials: 'same-origin' }).then(json).then(function (d) {
+            if (!d.ok) return;                                   // not allowed for this role, or no such patient
+            card.hidden = false;
+            var rec = (window.HMS && HMS.flow ? HMS.flow.patients.load() : []).filter(function (p) { return p.id === code; })[0];
+            if (rec && rec.email) inp.value = rec.email;
+            if (!d.adult) { inp.disabled = btn.disabled = true; lead.textContent = 'Online logins are for patients 18 or older.'; return; }
+            if (d.hasLogin && !d.neverSignedIn) { inp.disabled = btn.disabled = true; lead.textContent = 'This patient already has a login. If they forgot the password, they can use "Forgot password" on the login page.'; return; }
+            if (d.hasLogin) { inp.disabled = true; btn.textContent = 'Send a new link'; lead.textContent = 'A login exists but the patient has not signed in yet. You can send the link again.'; }
+        });
+        btn.addEventListener('click', function () {
+            say(''); btn.disabled = true;
+            fetch('/api/patients/' + encodeURIComponent(code) + '/login', {
+                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: inp.value.trim() })
+            }).then(json).then(function (d) {
+                say(d.message || d.error || 'Something went wrong.', !d.ok);
+                if (d.ok) { inp.disabled = true; btn.textContent = 'Send a new link'; } 
+                btn.disabled = false;
+            }).catch(function () { say('Could not reach the server.', true); btn.disabled = false; });
+        });
+    })();
+</script>
+</body>
+</html>

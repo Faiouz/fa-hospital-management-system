@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My leave - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Receptionist Lab Pharmacist Billing">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Back to my desk</a>
+    </header>
+
+    <h1 class="page-title">My leave</h1>
+
+    <div class="split">
+
+        <aside class="panel who-card">
+            <div class="avatar" id="av">--</div>
+            <h2 id="name"></h2>
+            <p id="role"></p>
+            <span class="chip ok" id="availChip">At work</span>
+            <dl class="facts">
+                <div><dt>Staff ID</dt><dd id="sid"></dd></div>
+                <div><dt>Department</dt><dd id="dept"></dd></div>
+            </dl>
+        </aside>
+
+        <div class="stack">
+
+            <div class="note ok" id="msg" role="status" hidden>
+                <i data-i="check-circle-fill"></i>
+                <span id="msgText"></span>
+            </div>
+
+            <section class="panel">
+                <h2 class="section-h">Planned leave</h2>
+                <p class="hint">Tell the hospital which days you are away. An administrator can see your leave.</p>
+                <ul class="week" id="leaveList"></ul>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-h">Add leave</h2>
+                <div class="field"><label for="lFrom">First day</label><div class="pill"><input id="lFrom" type="date"></div></div>
+                <div class="field"><label for="lTo">Last day</label><div class="pill"><input id="lTo" type="date"></div></div>
+                <div class="field"><label for="lWhy">Reason <span class="muted">(optional)</span></label><div class="pill"><input id="lWhy" type="text" maxlength="120" autocomplete="off"></div></div>
+                <div class="field-error" id="leaveErr" role="alert"></div>
+                <div class="actions"><button class="btn-main" id="leaveAdd" type="button">Add leave</button></div>
+            </section>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script src="static/editor.js"></script>
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var F = HMS.flow;
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+        function render() {
+            var d = F.mine();
+            if (!d) return;
+            $('av').textContent = ((d.first || ' ')[0] + (d.last || ' ')[0]).toUpperCase();
+            $('name').textContent = d.name;
+            $('role').textContent = d.role || '';
+            $('sid').textContent = d.id; $('dept').textContent = d.dept || 'Not assigned';
+            $('availChip').textContent = d.leaveNow ? 'On leave' : 'At work';
+            $('availChip').className = 'chip ' + (d.leaveNow ? 'warn' : 'ok');
+            $('leaveList').innerHTML = (d.leave || []).length ? d.leave.map(function (l) {
+                return '<li><span>' + HMS.niceDate(l.from) + (l.to !== l.from ? ' to ' + HMS.niceDate(l.to) : '') + (l.reason ? ' · ' + esc(l.reason) : '') + '</span>' +
+                       '<button class="btn-quiet btn-small danger" type="button" data-rm="' + l.id + '">Remove</button></li>';
+            }).join('') : '<li><span class="off">No leave is planned.</span></li>';
+            HMS.paint(document.body);
+        }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+
+        $('leaveList').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-rm]');
+            if (!b) return;
+            b.disabled = true; $('msg').hidden = true;
+            F.removeLeave(F.mine().id, b.getAttribute('data-rm')).then(function (res) { say(res.ok ? res.message : res.error); render(); });
+        });
+        $('leaveAdd').addEventListener('click', function () {
+            var btn = this, from = $('lFrom').value, to = $('lTo').value || from;
+            $('msg').hidden = true; $('leaveErr').textContent = '';
+            if (!from) { $('leaveErr').textContent = 'Choose the first day.'; return; }
+            if (!F.mine()) { $('leaveErr').textContent = 'Your record is still loading. Try again in a moment.'; return; }
+            btn.disabled = true;
+            F.addLeave(F.mine().id, { from: from, to: to, reason: $('lWhy').value }).then(function (res) {
+                btn.disabled = false;
+                if (res.ok) { $('lFrom').value = ''; $('lTo').value = ''; $('lWhy').value = ''; say(res.message); render(); }
+                else $('leaveErr').textContent = (res.errors && (res.errors.from || res.errors.to || res.errors.reason)) || res.error;
+            });
+        });
+        $('lFrom').min = $('lTo').min = HMS.today();
+
+        F.on(render);
+        render();
+        F.pullStaff(true);
+    })();
+</script>
+</body>
+</html>

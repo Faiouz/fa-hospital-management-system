@@ -1,0 +1,38 @@
+/* Condition guides (guides.html and the sections on the patient and visitor homes). */
+.gd-sec { margin-top: 28px; }
+.gd-sec .card-h { margin-bottom: 14px; }
+.gd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.gd-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; overflow: hidden; text-decoration: none; color: var(--ink); transition: transform .18s ease, box-shadow .18s ease; }
+.gd-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(11,15,12,.12); }
+.gd-card:focus-visible { outline: 3px solid var(--sage); outline-offset: 2px; }
+.gd-art { display: block; height: 150px; padding: 14px 0; }
+.gd-art svg { display: block; width: 100%; height: 100%; }
+.tone-a { background: linear-gradient(135deg, #1fa24f, #0f5a2e); }
+.tone-b { background: linear-gradient(135deg, #0f5a2e, #0b0f0c); }
+.tone-c { background: linear-gradient(135deg, #2e9d6b, #17803f); }
+.gd-body { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 20px; flex: 1; }
+.gd-body strong { font-family: var(--serif); font-size: 1.3rem; }
+.gd-body > span { color: var(--muted); line-height: 1.45; }
+.gd-more { margin-top: auto; padding-top: 6px; color: var(--accent-text) !important; font-weight: 700; }
+.gd-more::after { content: " \2192"; }
+
+.gd-dlg { border: 0; border-radius: 28px; padding: 0; width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.gd-dlg::backdrop { background: rgba(11,15,12,.55); }
+.gd-hd { height: 130px; padding: 12px 0; }
+.gd-hd svg { display: block; width: 100%; height: 100%; }
+.gd-in { padding: 24px 28px 28px; }
+.gd-in h2 { font-family: var(--serif); font-size: 1.9rem; margin: 0 0 8px; }
+.gd-in h3 { font-size: 1.05rem; margin: 20px 0 8px; }
+.gd-in ul { margin: 0; padding-left: 20px; line-height: 1.55; }
+.gd-lead { color: var(--muted); line-height: 1.55; margin: 0; }
+.gd-help { background: var(--mint); border-radius: 20px; padding: 14px 18px; margin-top: 18px; line-height: 1.5; }
+.gd-help strong { display: block; color: var(--accent-text); }
+.gd-note { color: var(--muted); font-size: .88rem; margin: 18px 0 0; }
+.gd-act { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+@media (max-width: 900px) { .gd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .gd-grid { grid-template-columns: minmax(0, 1fr); } .gd-in { padding: 20px 20px 24px; } }
+
+/* Optional photos laid over the drawn pictures */
+.gd-art, .gd-hd { position: relative; }
+.gd-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

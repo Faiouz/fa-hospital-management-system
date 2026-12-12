@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pharmacy - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Pharmacist">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+        <button class="btn-main" id="toggleAdd" type="button" aria-expanded="false" aria-controls="addPanel"><i data-i="plus-lg"></i> Add medicine</button>
+    </header>
+
+    <h1 class="page-title">Pharmacy</h1>
+    <p class="page-sub" id="count"></p>
+    <p class="page-sub">Medicines leave stock when a prescription is dispensed on the <a href="pharmacy-desk.html">pharmacy desk</a>.</p>
+
+    <div class="note ok" id="msg" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <form class="panel" id="addPanel" novalidate hidden>
+        <div class="grid2">
+            <div class="field">
+                <label for="mname">Medicine name</label>
+                <div class="pill"><input id="mname" type="text" placeholder="Cetirizine" autocomplete="off"></div>
+                <div class="field-error"></div>
+            </div>
+            <div class="field">
+                <label for="mstrength">Strength or form</label>
+                <div class="pill"><input id="mstrength" type="text" placeholder="10 mg" autocomplete="off"></div>
+                <div class="field-error"></div>
+            </div>
+            <div class="field">
+                <label for="mqty">Quantity received</label>
+                <div class="pill"><input id="mqty" type="text" inputmode="numeric" placeholder="100" autocomplete="off"></div>
+                <div class="field-error"></div>
+            </div>
+            <div class="field">
+                <label for="mreorder">Reorder level</label>
+                <div class="pill"><input id="mreorder" type="text" inputmode="numeric" placeholder="25" autocomplete="off"></div>
+                <div class="field-error"></div>
+            </div>
+            <div class="field">
+                <label for="mexp">Expiry date</label>
+                <div class="pill"><input id="mexp" type="date"></div>
+                <div class="field-error"></div>
+            </div>
+        </div>
+        <div class="actions">
+            <button class="btn-quiet" id="cancelAdd" type="button">Cancel</button>
+            <button class="btn-main" type="submit">Add to stock</button>
+        </div>
+    </form>
+
+    <div class="panel flush" id="stock"></div>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var F = HMS.flow, u = Auth.user();
+        var canEdit = !!u && u.role === 'Pharmacist';          // the administrator can only look
+        var asking = null;                                      // id of the medicine whose removal is being confirmed
+        if (!canEdit) $('toggleAdd').hidden = true;
+
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+        function expired(m) { return m.exp < HMS.today(); }
+
+        function render() {
+            var meds = F.meds.load();
+            var low = meds.filter(function (m) { return !expired(m) && m.qty <= m.reorder; }).length;
+            $('count').textContent = meds.length + ' medicines in stock' + (low ? ', ' + low + ' running low' : '');
+            var html = '';
+            meds.forEach(function (m) {
+                var ex = expired(m);
+                var lowNow = !ex && m.qty <= m.reorder;
+                var cls = ex ? ' expired' : (lowNow ? ' low' : '');
+                var chip = ex ? '<span class="chip mute">Expired</span>'
+                         : (m.qty === 0 ? '<span class="chip bad">Out of stock</span>'
+                         : (lowNow ? '<span class="chip warn">Low stock</span>' : ''));
+                var action = '';
+                if (canEdit) {
+                    action = asking === m.id
+                        ? '<span class="ask">Remove?</span>' +
+                          '<button class="btn-danger btn-small" data-do="yes" data-id="' + m.id + '" type="button">Yes</button>' +
+                          '<button class="btn-quiet btn-small" data-do="no" type="button">Keep</button>'
+                        : '<button class="btn-quiet btn-small danger" data-do="ask" data-id="' + m.id + '" type="button">Remove</button>';
+                }
+                var pct = Math.min(100, Math.round(m.qty / Math.max(m.max, m.qty, 1) * 100));
+                html += '<div class="stock' + cls + '">' +
+                        '<div><span class="nm">' + esc(m.name) + '</span>' + chip +
+                        '<div class="strength">' + esc(m.strength) + ' · expires ' + new Date(m.exp + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) + '</div></div>' +
+                        '<div class="bar" role="img" aria-label="' + m.qty + ' left"><span style="width:' + pct + '%"></span></div>' +
+                        '<div class="qty">' + m.qty + ' left</div>' +
+                        '<div class="act">' + action + '</div></div>';
+            });
+            $('stock').innerHTML = html || '<div class="empty"><p class="empty-title">No medicines in stock</p><p>Use Add medicine to record a delivery.</p></div>';
+        }
+
+        $('stock').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-do]');
+            if (!b) return;
+            var act = b.getAttribute('data-do'), id = Number(b.getAttribute('data-id'));
+            $('msg').hidden = true;
+            if (act === 'ask') { asking = id; render(); }
+            else if (act === 'no') { asking = null; render(); }
+            else if (act === 'yes') {
+                b.disabled = true;
+                F.removeMed(id).then(function (res) {
+                    asking = null;
+                    if (res.ok) say(res.message); else say(res.error);
+                    render();
+                });
+            }
+        });
+
+        /* ---- Add medicine ---- */
+        var f = $('addPanel');
+        function openAdd(open) {
+            f.hidden = !open;
+            $('toggleAdd').setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) $('mname').focus();
+        }
+        $('toggleAdd').addEventListener('click', function () { openAdd(f.hidden); });
+        $('cancelAdd').addEventListener('click', function () { f.reset(); openAdd(false); Object.keys(checks).forEach(function (k) { HMS.showError($(k), ''); }); });
+
+        function whole(v, label, min) {
+            v = v.trim();
+            if (!v) return label + ' is required.';
+            if (!/^\d+$/.test(v)) return 'Use whole numbers only.';
+            if (Number(v) < min) return label + ' must be ' + (min === 0 ? '0 or more.' : 'at least ' + min + '.');
+            if (Number(v) > 100000) return 'That number is too large.';
+            return '';
+        }
+        var checks = {
+            mname: function () { return HMS.rules.name($('mname').value, 'Medicine name'); },
+            mstrength: function () {
+                var v = $('mstrength').value.trim();
+                if (!v) return 'Strength or form is required.';
+                return /^[\p{L}\p{N}\s./%-]{1,30}$/u.test(v) ? '' : 'Use letters, numbers and units only.';
+            },
+            mqty: function () { return whole($('mqty').value, 'Quantity', 1); },
+            mreorder: function () { return whole($('mreorder').value, 'Reorder level', 0); },
+            mexp: function () {
+                var v = $('mexp').value;
+                if (!v) return 'Choose the expiry date.';
+                return v <= HMS.today() ? 'This medicine is already expired.' : '';
+            }
+        };
+        var FIELD = { name: 'mname', strength: 'mstrength', qty: 'mqty', reorder: 'mreorder', exp: 'mexp' };
+        Object.keys(checks).forEach(function (k) { HMS.watch($(k), checks[k]); });
+
+        f.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var first = null;
+            Object.keys(checks).forEach(function (k) {
+                if (!HMS.showError($(k), checks[k]()) && !first) first = $(k);
+            });
+            if (first) { first.focus(); return; }
+            var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+            F.addMed({ name: $('mname').value, strength: $('mstrength').value, qty: $('mqty').value, reorder: $('mreorder').value, exp: $('mexp').value }).then(function (res) {
+                btn.disabled = false;
+                if (res.ok) {
+                    say(res.message); f.reset(); openAdd(false); render();
+                    $('msg').scrollIntoView({ block: 'center', behavior: 'smooth' });
+                } else if (res.errors) {
+                    Object.keys(res.errors).forEach(function (k) { if (FIELD[k]) HMS.showError($(FIELD[k]), res.errors[k]); });
+                }
+            });
+        });
+
+        if (canEdit && new URLSearchParams(location.search).get('add')) openAdd(true);       // from the pharmacy desk: Record a delivery
+        F.on(render);
+        render();
+        F.pullPharmacy(true);
+    })();
+</script>
+</body>
+</html>

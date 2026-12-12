@@ -1,0 +1,28 @@
+/* Billing desk (billing-desk.html). Builds on app.css and doctor.css. */
+.inv-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 2px; }
+.inv-top .now-name { margin: 0; }
+.bar { height: 12px; background: var(--track); border-radius: 999px; overflow: hidden; margin: 16px 0 8px; }
+.bar span { display: block; height: 100%; background: linear-gradient(90deg, #1fa24f, #17803f); border-radius: 999px; transition: width .4s ease; }
+.bar-t { margin: 0; color: var(--muted); }
+.bar-t strong { color: var(--ink); }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { background: var(--paper); border-radius: 22px; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
+.stat .k { color: var(--muted); font-size: .88rem; }
+.stat .v { font-family: var(--serif); font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+.stat .v.ok { color: var(--accent-text); }
+.stat .v.warn { color: #9a6410; }
+.meter { height: 8px; background: var(--track); border-radius: 999px; overflow: hidden; margin: 16px 0 8px; }
+.meter span { display: block; height: 100%; background: var(--sage); border-radius: 999px; transition: width .4s ease; }
+.meter-t { margin: 0; color: var(--muted); font-size: .9rem; }
+
+.lines { list-style: none; margin: 0; padding: 0; }
+.lines li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.lines li:first-child { border-top: 0; }
+.lines .amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+.lines .tot { font-weight: 700; border-top: 2px solid var(--ink); margin-top: 4px; }
+.lines .due { font-weight: 700; color: #9a6410; }
+
+@media (max-width: 640px) {
+    .stats { grid-template-columns: minmax(0, 1fr); }
+}

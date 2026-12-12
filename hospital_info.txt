@@ -1,0 +1,18 @@
+FA Hospital - information the assistant may use (edit this file any time)
+
+Motto: Your health, our priority.
+Emergency care: open 24 hours, 7 days a week.
+Phone: +86 000 0000 0000
+Email: info@fahospital.example
+Visiting hours: 10:00 - 20:00 daily.
+Size: more than 150 specialist doctors.
+New: Women & Children's Wing is now open.
+
+Departments: Maternity, Paediatrics, Emergency, Cardiology, Laboratory, Pharmacy (prescriptions filled on site).
+
+Health guides on the website: Lung cancer, Depression, Diabetes, Colon cancer, High blood pressure, Asthma (Guides page).
+
+How to use the website:
+- Create an account on the Sign up page, then Log in.
+- Appointments can be booked after logging in (Doctors and Appointments pages).
+- Staff roles (doctor, reception, lab, pharmacy, billing, admin) have their own dashboards after login.

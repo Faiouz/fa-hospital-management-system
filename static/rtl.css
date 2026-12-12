@@ -1,0 +1,430 @@
+/* RTL overrides for Arabic. Generated from the app stylesheets with rtlcss; only active when <html dir="rtl">. */
+
+/* ---- static/app.css ---- */
+html[dir="rtl"] .back {
+  padding: 9px 14px 9px 18px;
+}
+html[dir="rtl"] .field label,
+html[dir="rtl"] .field .label {
+  margin: 0 6px 6px 0;
+}
+html[dir="rtl"] .field-error {
+  padding: 5px 18px 0 0;
+}
+html[dir="rtl"] .hint {
+  margin: 0 6px 4px 0;
+}
+html[dir="rtl"] .hub-band {
+  background: linear-gradient(-135deg, var(--sage) 0%, var(--deep) 100%);
+}
+html[dir="rtl"] .hub-art {
+  left: unset;
+  right: 0;
+}
+html[dir="rtl"] .cap-l {
+  background: linear-gradient(-180deg, #1fa24f 0%, #17803f 55%, #0f5a2e 100%);
+}
+html[dir="rtl"] .cap-r {
+  padding: 0 24px 0 30px;
+  background-image: radial-gradient(circle at 12% 26%, rgba(210, 143, 180, .30) 0 2px, transparent 3px),
+        radial-gradient(circle at 26% 72%, rgba(169, 128, 192, .28) 0 2px, transparent 3px),
+        radial-gradient(circle at 6% 66%, rgba(210, 143, 180, .24) 0 1.5px, transparent 2.5px);
+}
+html[dir="rtl"] .rows th {
+  text-align: right;
+}
+html[dir="rtl"] .page-sub {
+  margin: -6px 4px 18px 0;
+}
+html[dir="rtl"] .col-act {
+  text-align: left;
+}
+html[dir="rtl"] .rows th.col-act {
+  text-align: left;
+}
+html[dir="rtl"] .col-act .ask {
+  margin-right: unset;
+  margin-left: 6px;
+}
+html[dir="rtl"] .dot {
+  right: unset;
+  left: 18px;
+}
+html[dir="rtl"] .serving {
+  background: linear-gradient(-135deg, var(--sage) 0%, var(--deep) 100%);
+}
+html[dir="rtl"] .facts {
+  text-align: right;
+}
+html[dir="rtl"] .facts dd {
+  text-align: left;
+}
+html[dir="rtl"] .attach-bar .hint {
+  margin: 0 6px 0 0;
+}
+html[dir="rtl"] .stage span {
+  border-right: unset;
+  border-left: 3px solid var(--surface);
+}
+html[dir="rtl"] .stage span:last-child {
+  border-right: unset;
+  border-left: 0;
+}
+html[dir="rtl"] .stock .nm .chip,
+html[dir="rtl"] .stock .nm + .chip {
+  margin-left: unset;
+  margin-right: 8px;
+}
+html[dir="rtl"] .stock .qty {
+  text-align: left;
+}
+html[dir="rtl"] .invoice::after {
+  background: linear-gradient(-135deg, var(--surface) 5px, transparent 0) 100% 0, linear-gradient(-225deg, var(--surface) 5px, transparent 0) 100% 0;
+}
+html[dir="rtl"] .doc-pick select {
+  padding: 9px 16px 9px 36px;
+}
+html[dir="rtl"] .skip-link {
+  left: unset;
+  right: -9999px;
+}
+html[dir="rtl"] .skip-link:focus {
+  left: unset;
+  right: 12px;
+}
+
+/* ---- static/site.css ---- */
+html[dir="rtl"] .hero::after {
+  background: linear-gradient(-90deg,rgba(6,12,8,.96) 0%,rgba(6,12,8,.88) 45%,rgba(6,12,8,.45) 100%);
+}
+html[dir="rtl"] .dept {
+  border-left: unset;
+  border-right: 5px solid var(--green);
+}
+html[dir="rtl"] .dept.new {
+  border-left-color: unset;
+  border-right-color: var(--black);
+}
+html[dir="rtl"] .dept .n {
+  margin-left: unset;
+  margin-right: 6px;
+}
+html[dir="rtl"] .msg {
+  margin: 5px 18px 0 0;
+}
+html[dir="rtl"] .hint {
+  margin: 4px 18px 0 0;
+}
+html[dir="rtl"] .pw button {
+  right: unset;
+  left: 12px;
+}
+html[dir="rtl"] .pw input {
+  padding-right: unset;
+  padding-left: 76px;
+}
+html[dir="rtl"] .toast {
+  left: unset;
+  right: 50%;
+  transform: translateX(50%);
+}
+html[dir="rtl"] .skip-link {
+  left: unset;
+  right: -9999px;
+}
+html[dir="rtl"] .skip-link:focus {
+  left: unset;
+  right: 12px;
+}
+
+/* ---- static/theme.css ---- */
+html[dir="rtl"] .theme-toggle {
+  left: unset;
+  right: 16px;
+}
+@media (max-width: 640px) {
+html[dir="rtl"] .theme-toggle {
+  left: unset;
+  right: 10px;
+}
+}
+
+/* ---- static/login.css ---- */
+html[dir="rtl"] .lg-side::before {
+  background: linear-gradient(-180deg,rgba(8,30,18,.25) 0%,rgba(8,30,18,.55) 50%,rgba(6,20,12,.92) 100%);
+}
+html[dir="rtl"] .lg-wrap .lead {
+  left: unset;
+  right: 14px;
+}
+html[dir="rtl"] .lg-wrap input {
+  padding: 0 44px 0 16px;
+}
+html[dir="rtl"] .lg-wrap.pw input {
+  padding-right: unset;
+  padding-left: 70px;
+}
+html[dir="rtl"] .lg-wrap .show {
+  right: unset;
+  left: 8px;
+}
+
+/* ---- static/chat.css ---- */
+html[dir="rtl"] #fa-chat {
+  right: unset;
+  left: 20px;
+}
+html[dir="rtl"] .fa-tip {
+  right: unset;
+  left: 88px;
+}
+html[dir="rtl"] .fa-tip::after {
+  right: unset;
+  border-right: unset;
+  left: -6px;
+  border-left: 1px solid var(--g-dim);
+  transform: rotate(-45deg);
+}
+html[dir="rtl"] .fa-peek {
+  left: unset;
+  right: 50%;
+  transform: translateX(50%);
+}
+html[dir="rtl"] .fa-peek .bars {
+  right: unset;
+  left: -26px;
+}
+html[dir="rtl"] .fa-b {
+  border-radius: 16px 16px 4px 16px;
+}
+html[dir="rtl"] .fa-row.me .fa-b {
+  border-radius: 16px 16px 16px 4px;
+}
+html[dir="rtl"] .fa-sugg {
+  margin: 2px 42px 0 0;
+}
+html[dir="rtl"] .fa-form {
+  padding: 5px 16px 5px 6px;
+}
+@media (max-width: 480px) {
+html[dir="rtl"] #fa-chat {
+  right: unset;
+  left: 10px;
+}
+}
+html[dir="rtl"] .fa-b .fa-ul {
+  padding-left: unset;
+  padding-right: 18px;
+}
+html[dir="rtl"] .fa-act {
+  margin: 2px 38px 8px 0;
+}
+
+/* ---- static/doctor.css ---- */
+html[dir="rtl"] .dr-me {
+  padding: 6px 6px 6px 18px;
+}
+html[dir="rtl"] .now-l {
+  padding: 28px 40px 28px 28px;
+  background: linear-gradient(-180deg, #1fa24f 0%, #17803f 55%, #0f5a2e 100%);
+}
+html[dir="rtl"] .now-r {
+  padding: 28px 34px 22px 36px;
+}
+html[dir="rtl"] .up-next .eta {
+  margin-left: unset;
+  margin-right: auto;
+}
+html[dir="rtl"] .tl::before {
+  left: unset;
+  right: 78px;
+}
+html[dir="rtl"] .tl li {
+  padding: 11px 0 11px 10px;
+}
+html[dir="rtl"] .tl li.is-now {
+  padding-left: unset;
+  padding-right: 0;
+}
+html[dir="rtl"] .tl .t {
+  padding-left: unset;
+  text-align: left;
+  padding-right: 8px;
+}
+@media (max-width: 720px) {
+html[dir="rtl"] .dr-me {
+  padding-right: unset;
+  padding-left: 6px;
+}
+html[dir="rtl"] .up-next .eta {
+  margin-left: unset;
+  margin-right: 0;
+}
+html[dir="rtl"] .tl::before {
+  left: unset;
+  right: 67px;
+}
+}
+@media (max-width: 720px) {
+html[dir="rtl"] .queue-rows .eta {
+  margin-left: unset;
+  margin-right: auto;
+}
+}
+
+/* ---- static/edit.css ---- */
+html[dir="rtl"] .ed-av {
+  background: linear-gradient(-160deg, #1fa24f, #0f5a2e);
+}
+html[dir="rtl"] .ed-who dl {
+  text-align: right;
+}
+html[dir="rtl"] .ed-who dd {
+  text-align: left;
+}
+html[dir="rtl"] .miss button {
+  text-align: right;
+}
+html[dir="rtl"] .ed-main .field.edited > label::after,
+html[dir="rtl"] .ed-main .field.edited > .label::after {
+  margin-left: unset;
+  margin-right: 8px;
+}
+html[dir="rtl"] .undo {
+  right: unset;
+  left: 6px;
+}
+html[dir="rtl"] .fnote {
+  margin: 6px 18px 0 0;
+}
+html[dir="rtl"] .fhint {
+  margin: 6px 18px 0 0;
+}
+html[dir="rtl"] .age-pill {
+  float: left;
+}
+html[dir="rtl"] .achip {
+  padding: 5px 14px 5px 6px;
+}
+html[dir="rtl"] .savebar {
+  padding: 10px 26px 10px 12px;
+}
+html[dir="rtl"] .hist li {
+  border-left: unset;
+  border-right: 3px solid var(--mint);
+  padding: 0 14px 0 0;
+}
+html[dir="rtl"] .hist ul {
+  padding-left: unset;
+  padding-right: 18px;
+}
+
+/* ---- static/finance.css ---- */
+html[dir="rtl"] .bar span {
+  background: linear-gradient(-90deg, #1fa24f, #17803f);
+}
+
+/* ---- static/guides.css ---- */
+html[dir="rtl"] .tone-a {
+  background: linear-gradient(-135deg, #1fa24f, #0f5a2e);
+}
+html[dir="rtl"] .tone-b {
+  background: linear-gradient(-135deg, #0f5a2e, #0b0f0c);
+}
+html[dir="rtl"] .tone-c {
+  background: linear-gradient(-135deg, #2e9d6b, #17803f);
+}
+html[dir="rtl"] .gd-in ul {
+  padding-left: unset;
+  padding-right: 20px;
+}
+
+/* ---- static/notify.css ---- */
+html[dir="rtl"] .nf-count {
+  right: unset;
+  left: -3px;
+}
+html[dir="rtl"] .nf-item {
+  text-align: right;
+  padding: 12px 34px 12px 16px;
+}
+html[dir="rtl"] .nf-item.unread::before {
+  left: unset;
+  right: 14px;
+}
+
+/* ---- static/patient.css ---- */
+html[dir="rtl"] .dc-tag {
+  left: unset;
+  right: 14px;
+}
+html[dir="rtl"] .fd-filter select {
+  padding: 0 18px 0 38px;
+}
+html[dir="rtl"] .pick {
+  padding: 12px 12px 12px 18px;
+}
+html[dir="rtl"] .pick a {
+  margin-left: unset;
+  margin-right: auto;
+}
+html[dir="rtl"] .appt .when {
+  text-align: left;
+}
+@media (max-width: 700px) {
+html[dir="rtl"] .pick a {
+  margin-left: unset;
+  margin-right: 0;
+}
+}
+
+/* ---- static/pharma.css ---- */
+html[dir="rtl"] .lv .q {
+  text-align: left;
+}
+
+/* ---- static/visitor.css ---- */
+html[dir="rtl"] .vs-dot {
+  margin-right: unset;
+  margin-left: 8px;
+}
+html[dir="rtl"] .hours .v {
+  text-align: left;
+}
+
+/* ---- my-records.html <style>#1 ---- */
+html[dir="rtl"] .rec-tab .n {
+  margin-left: unset;
+  margin-right: 4px;
+}
+html[dir="rtl"] .rec-body ul {
+  padding-left: unset;
+  padding-right: 20px;
+}
+
+/* ---- reports.html <style>#1 ---- */
+html[dir="rtl"] .rp-card th,
+html[dir="rtl"] .rp-card td {
+  text-align: right;
+}
+html[dir="rtl"] .rp-card td.num,
+html[dir="rtl"] .rp-card th.num {
+  text-align: left;
+}
+
+/* ---- extras ---- */
+html[dir="rtl"] body { font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif; }
+html[dir="rtl"] i.ico, html[dir="rtl"] svg.ico { }
+html[dir="rtl"] .back svg, html[dir="rtl"] .signout svg { transform: scaleX(-1); }
+html[dir="rtl"] input[type="email"], html[dir="rtl"] input[type="tel"], html[dir="rtl"] input[type="number"],
+html[dir="rtl"] input[type="date"], html[dir="rtl"] input[type="time"], html[dir="rtl"] input[type="password"] { direction: ltr; text-align: right; }
+html[dir="rtl"] .lang-toggle { left: unset; right: 68px; }
+
+/* ---- inline styles written in a few pages / scripts ---- */
+html[dir="rtl"] [data-changepw] { margin-right: 0 !important; margin-left: 10px; }      /* auth.js */
+html[dir="rtl"] [style*="text-align:right"] { text-align: left !important; }            /* login.html: "Forgot password?" link */
+html[dir="rtl"] [style*="margin-left:6px"] { margin-left: 0 !important; margin-right: 6px; }   /* patients.html */
+/* the assistant's answers and the person's own lines follow the language they are written in */
+html[dir="rtl"] .fa-b { unicode-bidi: plaintext; text-align: start; }
+/* codes, ids and times stay left-to-right inside Arabic text */
+html[dir="rtl"] .mono, html[dir="rtl"] code { direction: ltr; unicode-bidi: embed; }

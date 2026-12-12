@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My health records - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <style>
+        .rec-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+        .rec-tab { border: 1px solid #cfd8d3; background: #fff; border-radius: 999px; padding: 9px 16px; font-weight: 600; color: #33413b; cursor: pointer; }
+        .rec-tab[aria-selected="true"] { background: #1a8a47; border-color: #1a8a47; color: #fff; }
+        .rec-tab .n { opacity: .75; font-weight: 500; margin-left: 4px; }
+        .rec-item { padding: 18px 20px; border-bottom: 1px solid #e6ece8; }
+        .rec-item:last-child { border-bottom: 0; }
+        .rec-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+        .rec-top strong { font-size: 17px; }
+        .rec-sub { color: #5b6862; font-size: 15px; margin-top: 2px; }
+        .rec-body { margin-top: 10px; font-size: 16px; line-height: 1.5; }
+        .rec-body dt { font-weight: 600; font-size: 14px; color: #5b6862; margin-top: 8px; }
+        .rec-body dd { margin: 0; }
+        .rec-body ul { margin: 6px 0 0; padding-left: 20px; }
+        .rec-money { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 8px; font-size: 15px; }
+        .rec-money b { display: block; font-size: 17px; }
+        .rec-empty { padding: 34px 20px; text-align: center; color: #5b6862; }
+        .rec-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .rec-who { color: #5b6862; font-size: 15px; }
+        @media print {
+            .topbar, .rec-tabs, .rec-tools button, #bar, .skip-link { display: none !important; }
+            .panel { box-shadow: none !important; border: 0 !important; }
+        }
+    </style>
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Patient">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell narrow">
+
+    <header class="topbar" id="bar">
+        <a class="back" href="patient.html"><i data-i="arrow-left"></i> Home</a>
+        <a class="btn-main" href="appointments.html"><i data-i="plus-lg"></i> Book appointment</a>
+    </header>
+
+    <h1 class="page-title">My health records</h1>
+    <p class="page-sub">Your visits, test results, prescriptions and bills in one place.</p>
+
+    <div class="rec-tools">
+        <span class="rec-who" id="who"></span>
+        <button class="btn-quiet" type="button" id="printBtn">Print this list</button>
+    </div>
+
+    <div class="note" id="msg" role="status" hidden><span id="msgText"></span></div>
+
+    <div class="rec-tabs" role="tablist" aria-label="Kind of record" id="tabs"></div>
+    <div class="panel flush" id="list" role="tabpanel" aria-live="polite"></div>
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    HMS.flow.ready(function () {
+        var F = HMS.flow, $ = function (id) { return document.getElementById(id); };
+        var KINDS = [['visits', 'Visits'], ['labs', 'Lab results'], ['prescriptions', 'Prescriptions'], ['invoices', 'Bills']];
+        var data = null, current = 'visits';
+
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function day(iso) {
+            if (!iso) return '';
+            var d = new Date(iso.slice(0, 10) + 'T12:00:00');
+            return isNaN(d) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        function chip(text, kind) { return '<span class="chip ' + kind + '">' + esc(text) + '</span>'; }
+        function row(title, sub, chips, body) {
+            return '<article class="rec-item"><div class="rec-top"><strong>' + title + '</strong><span>' + (chips || '') + '</span></div>' +
+                   (sub ? '<div class="rec-sub">' + sub + '</div>' : '') + (body ? '<div class="rec-body">' + body + '</div>' : '') + '</article>';
+        }
+        function field(label, value) { return value ? '<dt>' + label + '</dt><dd>' + esc(value) + '</dd>' : ''; }
+
+        var VIEW = {
+            visits: function (v) {
+                return row(esc(day(v.date)) + ' · ' + esc(v.doctor), esc(v.reason), '',
+                    '<dl>' + field('Diagnosis', v.diagnosis) + field('ICD-10 code', v.diagnosisCode ? v.diagnosisCode + (v.diagnosisTitle ? ' · ' + v.diagnosisTitle : '') : '') +
+                    field('Advice and treatment', v.advice) +
+                    (v.vitals ? field('Blood pressure', v.vitals.systolic != null && v.vitals.diastolic != null ? v.vitals.systolic + '/' + v.vitals.diastolic + ' mmHg' : '') +
+                     field('Weight', v.vitals.weight != null ? v.vitals.weight + ' kg' : '') +
+                     field('Temperature', v.vitals.temperature != null ? v.vitals.temperature + ' °C' : '') +
+                     field('Pulse', v.vitals.pulse != null ? v.vitals.pulse + ' beats/min' : '') : '') +
+                    (v.followUp ? field('Follow-up visit', day(v.followUp)) : '') + '</dl>');
+            },
+            labs: function (l) {
+                var ready = l.status === 'Result ready';
+                var st = ready ? (l.abnormal ? chip('Needs attention', 'warn') : chip('Result ready', 'ok')) : chip(l.status, 'mute');
+                var body = ready ? '<dl>' + field('Result', l.result) + '</dl>' + (l.abnormal ? '<p class="rec-sub">Your doctor will explain this result. If you are worried, call the hospital.</p>' : '')
+                                   + '<p><a class="btn-quiet btn-small" href="/api/labs/' + encodeURIComponent(l.id) + '/pdf?download=1" download>Download PDF</a></p>'
+                                 : '<p class="rec-sub">The result will appear here when it is ready.</p>';
+                return row(esc(l.test), 'Requested ' + esc(day(l.requested)) + (ready && l.resulted ? ' · result ' + esc(day(l.resulted)) : ''), st, body);
+            },
+            prescriptions: function (r) {
+                var kind = r.status === 'Dispensed' ? 'ok' : r.status === 'Cancelled' ? 'bad' : 'sage';
+                var list = r.items.length ? '<ul>' + r.items.map(function (i) {
+                    return '<li><strong>' + esc(i.medicine) + '</strong> · ' + esc(i.dosage) + ' · ' + esc(i.days) + ' days · quantity ' + esc(i.quantity) + '</li>';
+                }).join('') + '</ul>' : '';
+                list += '<p><a class="btn-quiet btn-small" href="/api/prescriptions/' + encodeURIComponent(r.id) + '/pdf" target="_blank" rel="noopener">Open as PDF</a> <a class="btn-quiet btn-small" href="/api/prescriptions/' + encodeURIComponent(r.id) + '/pdf?download=1" download>Download PDF</a></p>';
+                return row('Prescription of ' + esc(day(r.issued)), esc(r.doctor) + (r.dispensed ? ' · collected ' + esc(day(r.dispensed)) : ''), chip(r.status === 'Issued' ? 'Ready to collect' : r.status, kind), list);
+            },
+            invoices: function (n) {
+                var kind = n.status === 'Paid' ? 'ok' : n.status === 'Void' ? 'mute' : 'warn';
+                var lines = n.items.length ? '<ul>' + n.items.map(function (i) {
+                    return '<li>' + esc(i.description) + ' · ' + esc(i.quantity) + ' × ' + F.money(i.unit) + '</li>';
+                }).join('') + '</ul>' : '';
+                var money = '<div class="rec-money"><span>Total<b>' + F.money(n.total) + '</b></span><span>Paid<b>' + F.money(n.paid) + '</b></span><span>Still to pay<b>' + F.money(n.balance) + '</b></span></div>';
+                var pdf = '<p><a class="btn-quiet btn-small" href="/api/billing/' + encodeURIComponent(n.id) + '/pdf" target="_blank" rel="noopener">Open as PDF</a></p>';
+                return row('Bill ' + esc(n.no), 'Issued ' + esc(day(n.issued)), chip(n.status, kind), lines + money + pdf);
+            }
+        };
+        var EMPTY = {
+            visits: 'No finished visits yet. After a consultation, your diagnosis and advice appear here.',
+            labs: 'No laboratory tests yet.',
+            prescriptions: 'No prescriptions yet.',
+            invoices: 'No bills yet.'
+        };
+
+        function drawTabs() {
+            $('tabs').innerHTML = KINDS.map(function (k) {
+                return '<button class="rec-tab" role="tab" type="button" data-k="' + k[0] + '" aria-selected="' + (k[0] === current) + '">' +
+                       k[1] + '<span class="n">' + data[k[0]].length + '</span></button>';
+            }).join('');
+            [].forEach.call($('tabs').querySelectorAll('.rec-tab'), function (b) {
+                b.addEventListener('click', function () { current = b.getAttribute('data-k'); drawTabs(); drawList(); });
+            });
+        }
+        function drawList() {
+            var items = data[current];
+            $('list').innerHTML = items.length ? items.map(VIEW[current]).join('') : '<div class="rec-empty">' + esc(EMPTY[current]) + '</div>';
+        }
+
+        $('printBtn').addEventListener('click', function () { window.print(); });
+
+        fetch('/api/portal', { credentials: 'same-origin' }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+            .then(function (res) {
+                var d = res.d;
+                if (!res.ok || !d.ok) { $('msgText').textContent = d.error || 'Could not load your records. Please try again.'; $('msg').hidden = false; return; }
+                if (!d.linked) {
+                    $('msgText').textContent = 'Your account is not linked to a patient record yet. Please ask the reception desk to link it.';
+                    $('msg').hidden = false; $('tabs').hidden = true; return;
+                }
+                data = d;
+                $('who').textContent = d.profile.name + ' · ' + d.profile.code + (d.profile.blood ? ' · blood group ' + d.profile.blood : '');
+                drawTabs(); drawList();
+            })
+            .catch(function () { $('msgText').textContent = 'Cannot reach the server. Make sure main.py is running.'; $('msg').hidden = false; });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Find a doctor - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/patient.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Receptionist Patient">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band fd-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top">
+            <a class="hub-brand" href="dashboard.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <a class="signout" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+        <h1 class="hub-hello">Find the right doctor</h1>
+        <p class="dr-glance" id="glance">Search by name, specialty or what you need help with.</p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide fd-main">
+
+    <section class="fd-filter" aria-label="Search and filter doctors">
+        <div class="fd-row">
+            <label class="finder" for="q">
+                <i data-i="search"></i>
+                <input id="q" type="search" placeholder="Doctor, specialty or symptom, for example chest pain" aria-label="Search doctors" autocomplete="off">
+            </label>
+            <label class="sort">
+                <span class="visually-hidden">Sort by</span>
+                <select id="sort" aria-label="Sort doctors">
+                    <option value="rating">Best rated</option>
+                    <option value="years">Most experience</option>
+                    <option value="soon">Soonest available</option>
+                    <option value="name">Name A to Z</option>
+                </select>
+            </label>
+        </div>
+        <div class="fchips" id="chips" role="group" aria-label="Specialty"></div>
+    </section>
+
+    <p class="fd-count" id="count" role="status"></p>
+    <div class="dgrid" id="grid"></div>
+
+    <p class="dr-foot">Ratings and photos are demo data for this prototype.</p>
+</main>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script src="static/doctors.js"></script>
+<script>
+    (function () {
+        var D = HMS.doctors, $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+        var params = new URLSearchParams(location.search);
+        var spec = params.get('specialty') || '';
+        $('q').value = params.get('q') || '';
+
+        function chips() {
+            var all = [''].concat(D.specialties());
+            $('chips').innerHTML = all.map(function (s) {
+                return '<button class="fchip" type="button" data-s="' + esc(s) + '" aria-pressed="' + (s === spec) + '">' + (s || 'All specialties') + '</button>';
+            }).join('');
+        }
+
+        function matches(d, t) {
+            if (!t) return true;
+            var hay = [d.name, d.specialty, d.title, d.qualifications, d.languages.join(' '), d.care.join(' ')].join(' ').toLowerCase();
+            return t.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) > -1; });
+        }
+
+        function render() {
+            var t = $('q').value.trim();
+            var docs = D.list().filter(function (d) { return (!spec || d.specialty === spec) && matches(d, t); });
+            var next = {};
+            docs.forEach(function (d) { next[d.id] = d.onLeave ? null : D.nextFree(d, 1)[0] || null; });
+            var by = $('sort').value;
+            docs.sort(function (a, b) {
+                if (by === 'years') return b.years - a.years;
+                if (by === 'name') return a.name.localeCompare(b.name);
+                if (by === 'soon') {
+                    var x = next[a.id] ? next[a.id].date + next[a.id].time : '9', y = next[b.id] ? next[b.id].date + next[b.id].time : '9';
+                    return x.localeCompare(y);
+                }
+                return b.rating - a.rating || b.reviews - a.reviews;
+            });
+            var top = Math.max.apply(null, D.list().map(function (d) { return d.rating; }));
+
+            $('count').textContent = docs.length === 1 ? '1 doctor' : docs.length + ' doctors';
+            $('grid').innerHTML = docs.map(function (d) { return D.card(d, next[d.id], d.rating >= top && !d.onLeave); }).join('');
+            if (!docs.length) $('grid').innerHTML = '<div class="fd-empty" style="grid-column:1/-1"><strong>No doctor matches</strong><span class="muted">Try another word, or <button class="linklike" type="button" id="clear">show all doctors</button>.</span></div>';
+            HMS.paint($('grid'));
+        }
+
+        $('chips').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-s]'); if (!b) return;
+            spec = b.getAttribute('data-s'); chips(); render();
+        });
+        $('q').addEventListener('input', render);
+        $('q').addEventListener('keydown', function (e) { if (e.key === 'Escape') { this.value = ''; render(); } });
+        $('sort').addEventListener('change', render);
+        document.addEventListener('click', function (e) {
+            if (e.target.id === 'clear') { $('q').value = ''; spec = ''; chips(); render(); }
+        });
+
+        chips(); render();
+        HMS.flow.on(render);
+    })();
+</script>
+</body>
+</html>

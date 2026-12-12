@@ -1,0 +1,125 @@
+/* FA Hospital public pages: home, news, departments, contact, login, sign up.
+   One job per page, few objects per page. */
+:root{--green:#1fa24f;--btn:#17803f;--deep:#0f5a2e;--black:#0b0f0c;--ink:#1a211c;--muted:#5d6a61;--line:#d9e2db;--soft:#f2f7f3;--white:#fff;--err:#c62828;--surface:#fff;--accent-text:#0f5a2e}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font:18px/1.6 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--white)}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2}
+a{color:var(--accent-text)}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.hidden{display:none!important}
+
+header.site{position:sticky;top:0;z-index:20;background:var(--black);color:#fff}
+header.site .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-weight:600;font-size:18px}
+.brand img{height:50px;width:50px;object-fit:cover;object-position:50% 40%;border-radius:8px}
+nav.site{display:flex;gap:10px;align-items:center}
+nav.site a.lnk{color:#cfe0d4;text-decoration:none;padding:8px 10px}
+nav.site a.lnk:hover,nav.site a.lnk[aria-current]{color:#fff}
+nav.site a.lnk[aria-current]{text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--green)}
+
+.btn{display:inline-block;font:inherit;font-weight:600;padding:12px 24px;border-radius:999px;border:2px solid var(--btn);background:var(--btn);color:#fff;cursor:pointer;text-decoration:none;text-align:center}
+.btn:hover{background:var(--deep);border-color:var(--deep)}
+.btn.ghost{background:transparent;color:#fff;border-color:#fff}
+.btn.ghost:hover{background:var(--surface);color:var(--black)}
+.btn.big{padding:16px 32px;font-size:19px}
+.btn.quiet{background:var(--surface);color:var(--accent-text);border-color:var(--line)}
+.btn.quiet:hover{border-color:var(--btn)}
+
+/* Home */
+.hero{position:relative;overflow:hidden;background:var(--black);color:#fff;min-height:calc(100vh - 72px)}
+.rain{position:absolute;inset:0;display:flex;gap:14px;padding:0 14px;justify-content:flex-end}
+.col{width:230px;overflow:hidden}
+.col .track{display:flex;flex-direction:column;gap:14px;animation:fall 60s linear infinite}
+.col:nth-child(even) .track{animation-duration:80s;animation-direction:reverse}
+.col img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;display:block}
+@keyframes fall{from{transform:translateY(-50%)}to{transform:translateY(0)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,12,8,.96) 0%,rgba(6,12,8,.88) 45%,rgba(6,12,8,.45) 100%)}
+.hero .wrap{position:relative;z-index:2;display:flex;align-items:center;min-height:calc(100vh - 72px);padding-top:48px;padding-bottom:48px}
+.hero-box{max-width:600px}
+.hero h1{font-size:clamp(34px,5vw,54px);margin-bottom:16px}
+.hero p{font-size:20px;color:#d6e4da;margin-bottom:28px}
+.badge{display:inline-block;background:rgba(31,162,79,.2);border:1px solid var(--green);color:#8be0aa;border-radius:99px;padding:4px 14px;font-size:15px;margin-bottom:18px}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+.facts{display:flex;gap:32px;margin-top:40px;flex-wrap:wrap}
+.facts b{display:block;font:700 28px Georgia,serif;color:#8be0aa}
+.facts span{font-size:15px;color:#b9cbbf}
+
+/* Inner pages */
+.page{padding:56px 0 80px;min-height:calc(100vh - 72px - 84px)}
+.page.soft{background:var(--soft)}
+.page h1{font-size:clamp(30px,4vw,42px);margin-bottom:8px}
+.sub{color:var(--muted);margin-bottom:36px;max-width:60ch}
+.news{display:grid;grid-template-columns:1.2fr 1fr;gap:28px}
+.card{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--surface)}
+.card img{width:100%;height:260px;object-fit:cover;display:block}
+.card .in{padding:22px}
+.tag{font-size:14px;font-weight:600;color:var(--accent-text)}
+.card h3{font-size:22px;margin:4px 0 8px}
+.card p{color:var(--muted)}
+.news-list{display:grid;gap:16px;align-content:start}
+.news-list .card .in{padding:18px 22px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.dept{background:var(--surface);border-left:5px solid var(--green);border-radius:12px;padding:22px 24px}
+.dept h3{font-size:20px;margin-bottom:4px}
+.dept p{font-size:16px;color:var(--muted)}
+.dept.new{border-left-color:var(--black)}
+.dept .n{font-size:13px;font-weight:700;background:var(--black);color:#8be0aa;border-radius:6px;padding:2px 8px;margin-left:6px;vertical-align:middle;font-family:"Segoe UI",sans-serif}
+.contact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-content:start}
+.contact div{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 24px}
+.contact b{display:block;color:var(--accent-text)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+.two img{width:100%;border-radius:18px}
+footer.site{background:var(--black);color:#b9cbbf;padding:28px 0;font-size:15px;text-align:center}
+
+/* Login and sign up */
+.auth{background:var(--soft);min-height:calc(100vh - 72px);padding:40px 16px}
+.panel{max-width:560px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:36px 32px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.panel.narrow{max-width:440px}
+.panel h1{font-size:30px;margin-bottom:6px}
+.panel>p.lead{color:var(--muted);margin-bottom:24px}
+.steps{display:flex;gap:6px;margin:0 0 22px}
+.steps span{flex:1;height:12px;border-radius:999px;background:#dfe9e2}
+.steps span.on{background:var(--btn)}
+.field{margin-bottom:18px}
+label,.lab{display:block;font-weight:600;margin-bottom:6px}
+input,select{width:100%;font:inherit;padding:13px 18px;border:2px solid #b8c7bc;border-radius:999px;background:var(--surface);color:var(--ink)}
+input:focus,select:focus{border-color:var(--green);outline:none;box-shadow:0 0 0 3px rgba(31,162,79,.25)}
+.field.bad input,.field.bad select{border-color:var(--err)}
+.msg{display:none;color:var(--err);font-size:15px;margin:5px 0 0 18px}
+.field.bad .msg{display:block}
+.hint{font-size:14px;color:var(--muted);margin:4px 0 0 18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pw{position:relative}
+.pw button{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--accent-text);font:600 15px inherit;cursor:pointer;padding:6px 8px}
+.pw input{padding-right:76px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.roles label{display:flex;gap:10px;align-items:center;border:2px solid #b8c7bc;border-radius:999px;padding:12px 18px;margin:0;cursor:pointer;font-weight:600}
+.roles input{width:20px;height:20px;accent-color:var(--btn);padding:0}
+.roles label:has(input:checked){border-color:var(--green);background:#eaf6ee}
+.alt{text-align:center;margin-top:20px}
+.alt a{color:var(--accent-text);font-weight:600}
+.alert{padding:12px 16px;border-radius:16px;margin-bottom:16px;font-size:16px}
+.alert.e{background:#fdeaea;color:var(--err)}
+.alert.o{background:#e6f5ec;color:var(--accent-text)}
+.panel .btn{width:100%}
+.panel .btn.quiet{margin-bottom:12px}
+.btns{display:flex;gap:12px}
+.btns .btn{flex:1}
+.demo{margin-top:18px;padding:12px 16px;background:var(--soft);border-radius:16px;font-size:14px;color:var(--muted)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:14px 22px;border-radius:999px;z-index:50}
+
+@media(max-width:800px){
+  .news,.two,.row,.roles,.contact{grid-template-columns:1fr}
+  .rain .col:nth-child(n+2){display:none}
+  .panel{padding:28px 20px}
+  nav.site a.lnk{display:none}
+  .hero::after{background:rgba(6,12,8,.9)}
+}
+@media(prefers-reduced-motion:reduce){.col .track{animation:none}}
+
+/* Skip link: appears only when a keyboard user presses Tab, so they can jump over the menu. */
+.skip-link{position:absolute;left:-9999px;top:8px;z-index:1000;background:#fff;color:#0f5132;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:underline}
+.skip-link:focus{left:12px;outline:3px solid #1a8a47}
+#main:focus{outline:none}

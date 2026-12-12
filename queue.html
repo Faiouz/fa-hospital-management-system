@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Waiting room - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Doctor Receptionist">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell narrow">
+
+    <header class="topbar">
+        <a class="back" id="back" href="appointments.html"><i data-i="arrow-left"></i> <span id="backText">Appointments</span></a>
+        <button class="btn-main" id="next" type="button"><i data-i="person-plus-fill"></i> Call next</button>
+    </header>
+
+    <h1 class="page-title">Waiting room</h1>
+    <div class="doc-pick" id="docPick" hidden></div>
+
+    <div class="note ok" id="msg" role="status" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <div class="note warn" id="confirm" role="alert" hidden>
+        <i data-i="exclamation-triangle-fill"></i>
+        <div>
+            <span id="confirmText"></span>
+            <div class="links">
+                <button class="btn-danger btn-small" id="yes" type="button">Yes, call next</button>
+                <button class="btn-quiet btn-small" id="keep" type="button">Keep consulting</button>
+            </div>
+        </div>
+    </div>
+
+    <section class="serving" aria-live="polite">
+        <p id="nowLabel">Now serving</p>
+        <div class="now" id="now">-</div>
+        <p id="nowWho">Dr. Amina Lin, Room 2</p>
+    </section>
+
+    <section class="panel flush">
+        <div id="list"></div>
+        <p class="foot-note">Waiting times assume 8 minutes per visit.</p>
+    </section>
+
+    <section id="expected" hidden>
+        <h2 class="section-h" style="margin-top:28px">Expected today</h2>
+        <p class="page-sub">Booked patients who have not arrived yet. Check them in when they reach reception.</p>
+        <div class="panel flush" id="expList"></div>
+    </section>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var F = HMS.flow;
+        var $ = function (id) { return document.getElementById(id); };
+        var me = Auth.user();
+        var LONG_WAIT = 30;     // a wait this long is flagged
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+
+        if (me.role === 'Doctor') { $('back').href = 'doctor.html'; $('backText').textContent = 'Workspace'; }
+        var canCheckIn = me.role !== 'Doctor';
+        var canCall = me.role !== 'Receptionist';      // the doctor (or the administrator) calls the next patient
+
+        function render() {
+            var cur = F.current(), waiting = F.waiting();
+
+            var now = $('now');
+            now.textContent = cur ? F.ticket(cur.ticket) : '-';
+            $('nowLabel').textContent = cur ? 'Now serving' : 'Room is free';
+            $('nowWho').textContent = F.DOCTOR + ', ' + F.ROOM + (cur ? '' : '');
+            $('next').hidden = !canCall;
+            $('next').disabled = !cur && !waiting.length;
+
+            $('list').innerHTML = waiting.length ? waiting.map(function (p, i) {
+                var wait = (i + 1) * F.MINUTES_PER_VISIT;
+                return '<div class="wait"><span class="ticket">' + F.ticket(p.ticket) + '</span>' +
+                       '<span class="who">' + esc(p.who) + '</span>' +
+                       (wait >= LONG_WAIT ? '<span class="chip warn">Longer than usual</span>' : '') +
+                       '<span class="eta">about ' + wait + ' min</span></div>';
+            }).join('') : '<div class="empty"><p class="empty-title">No one is waiting</p><p>Patients appear here after they check in.</p></div>';
+
+            var booked = F.booked();
+            $('expected').hidden = !canCheckIn;
+            if (canCheckIn) {
+                $('expList').innerHTML = booked.length ? booked.map(function (b) {
+                    return '<div class="wait"><span class="ticket">' + b.time + '</span><span class="who">' + esc(b.who) + '</span>' +
+                           '<button class="btn-quiet btn-small" type="button" data-in="' + b.id + '">Check in</button></div>';
+                }).join('') : '<div class="empty"><p>Everyone booked for today has arrived.</p></div>';
+            }
+        }
+
+        function go() {
+            $('confirm').hidden = true;
+            F.callNext().then(function (r) {
+                if (!r.ok) return;                 // the server said no: a red message is already showing
+                say(r.called ? 'Now serving ' + F.ticket(r.called.ticket) + ', ' + r.called.who + '.' : 'No one else is waiting. The room is free.');
+                var now = $('now');
+                now.classList.remove('flash');
+                void now.offsetWidth;              // restart the animation
+                now.classList.add('flash');
+            });
+        }
+        $('next').addEventListener('click', function () {
+            var cur = F.current();
+            if (cur) {
+                $('confirmText').textContent = cur.who + "'s consultation is not completed. If you call the next patient now, this visit is marked as not completed.";
+                $('confirm').hidden = false;
+                $('msg').hidden = true;
+                $('yes').focus();
+            } else go();
+        });
+        $('yes').addEventListener('click', go);
+        $('keep').addEventListener('click', function () { $('confirm').hidden = true; });
+
+        $('expList').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-in]');
+            if (!b) return;
+            b.disabled = true;
+            F.checkIn(b.getAttribute('data-in')).then(function (r) {
+                if (r.ok) say(r.visit.who + ' is checked in with queue number ' + F.ticket(r.visit.ticket) + '.');
+            });
+        });
+
+        F.picker('docPick');
+        F.on(render);
+        render();
+    })();
+</script>
+</body>
+</html>

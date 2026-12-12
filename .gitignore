@@ -1,0 +1,9 @@
+# Secrets: never upload or share these
+db_password.txt
+.fa_secret_key
+api_key.txt
+.env
+# Python / PyCharm
+.venv/
+__pycache__/
+.idea/

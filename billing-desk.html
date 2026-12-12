@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Billing desk - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/finance.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Billing">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top">
+            <a class="hub-brand" href="index.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <span class="dr-me">
+                    <span class="av" id="av">BI</span>
+                    <span class="who"><strong id="meName">Billing</strong><span>Billing staff</span></span>
+                </span>
+                <a class="signout" href="my-leave.html"><i data-i="calendar2-check-fill"></i> My leave</a>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+        <h1 class="hub-hello" id="hello">Welcome</h1>
+        <p class="dr-glance" id="glance"></p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide dr-main">
+
+    <!-- What is still to collect -->
+    <section class="now-cap" aria-labelledby="invH">
+        <div class="now-l">
+            <svg class="now-ecg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M0 36H96L106 28L116 44L130 8L144 36H300"/>
+            </svg>
+            <small id="dueSmall">Still to collect</small>
+            <span class="num" id="dueNum" style="font-size:2.7rem"></span>
+        </div>
+        <div class="now-r" id="invBody"></div>
+    </section>
+
+    <div class="dr-grid">
+
+        <div class="dr-col">
+            <section class="card" aria-labelledby="fH">
+                <div class="card-h"><h2 id="fH">Today's figures</h2><span class="sub">All amounts in <span id="cur"></span></span></div>
+                <div class="stats">
+                    <div class="stat"><span class="k">Billed</span><span class="v" id="sBilled"></span></div>
+                    <div class="stat"><span class="k">Collected</span><span class="v ok" id="sPaid"></span></div>
+                    <div class="stat"><span class="k">Outstanding</span><span class="v warn" id="sDue"></span></div>
+                </div>
+                <div class="meter" aria-hidden="true"><span id="meter" style="width:0"></span></div>
+                <p class="meter-t" id="meterT"></p>
+            </section>
+
+            <section class="card" aria-labelledby="lH">
+                <div class="card-h"><h2 id="lH">Open invoice</h2><a href="billing.html">Open</a></div>
+                <ul class="lines" id="lines"></ul>
+            </section>
+        </div>
+
+        <div class="dr-col">
+            <div class="find">
+                <label class="finder" for="pq">
+                    <i data-i="search"></i>
+                    <input id="pq" type="search" placeholder="Name, ID or phone" aria-label="Find a patient by name, ID or phone" autocomplete="off">
+                </label>
+                <div class="pres" id="pres" aria-live="polite"></div>
+            </div>
+
+            <nav class="dr-caps" id="caps" aria-label="Billing tools"></nav>
+        </div>
+    </div>
+
+    <p class="dr-foot">
+        Invoices and payments are saved in the database.
+    </p>
+</main>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;                       // app.js already sent them to the login page
+        var F = HMS.flow, $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+        var h = new Date().getHours();
+        $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + u.first;
+        $('meName').textContent = u.first + ' ' + u.last;
+        $('av').textContent = (u.first[0] + u.last[0]).toUpperCase();
+        $('cur').textContent = F.CURRENCY;
+        var today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+        function isToday(iso) { return iso.slice(0, 10) === HMS.today(); }
+
+        function render() {
+            var all = F.invoice.load();
+            var open = all.filter(function (i) { return i.status === 'Unpaid' || i.status === 'Part paid'; });
+            var due = open.reduce(function (a, i) { return a + i.balance; }, 0);
+            var inv = open[0];                                   // the oldest invoice that still has a balance
+            var todays = all.filter(function (i) { return i.status !== 'Void' && isToday(i.issued); });
+            var billed = todays.reduce(function (a, i) { return a + i.total; }, 0);
+            var collected = all.reduce(function (a, i) {
+                return a + i.payments.filter(function (p) { return isToday(p.at); }).reduce(function (x, p) { return x + p.amount; }, 0);
+            }, 0);
+            var pct = billed ? Math.min(100, Math.round(collected / billed * 100)) : 0;
+            var toBill = F.toBill();
+
+            $('glance').textContent = today + ' · ' + (open.length ? plural(open.length, 'open invoice', 'open invoices') + ', ' + F.money(due) + ' still to collect' : 'every invoice is paid') +
+                                      (toBill.length ? ', ' + plural(toBill.length, 'visit', 'visits') + ' to invoice' : '');
+
+            /* ---- Hero ---- */
+            $('dueNum').textContent = F.money(due);
+            $('dueSmall').textContent = due > 0 ? 'Still to collect' : 'Nothing to collect';
+            if (inv) {
+                var ipct = inv.total ? Math.round(inv.paid / inv.total * 100) : 0;
+                var chip = inv.status === 'Unpaid' ? '<span class="chip bad">Unpaid</span>' : '<span class="chip warn">Partially paid</span>';
+                $('invBody').innerHTML =
+                    '<div class="inv-top"><h2 class="now-name" id="invH" style="font-size:1.7rem">' + esc(inv.who) + '</h2>' + chip + '</div>' +
+                    '<p class="now-meta">' + esc(inv.no) + ' · ' + inv.items.map(function (i) { return esc(i.desc); }).join(', ') + '</p>' +
+                    '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + ipct + '" aria-label="Paid so far"><span style="width:' + ipct + '%"></span></div>' +
+                    '<p class="bar-t"><strong>' + F.money(inv.paid) + '</strong> paid of ' + F.money(inv.total) + ' (' + ipct + '%)</p>' +
+                    '<div class="now-actions">' +
+                      (u.role === 'Billing' ? '<a class="btn-main" href="billing.html?inv=' + inv.id + '"><i data-i="receipt"></i> Record payment</a>' : '<a class="btn-quiet" href="billing.html?inv=' + inv.id + '"><i data-i="receipt"></i> View invoice</a>') +
+                      '<a class="btn-quiet" href="patients.html?q=' + encodeURIComponent(inv.pid) + '"><i data-i="people-fill"></i> Patient record</a>' +
+                    '</div>';
+            } else {
+                $('invBody').innerHTML = '<h2 class="now-name" id="invH" style="font-size:1.7rem">All invoices are paid</h2>' +
+                    '<p class="now-meta">' + (toBill.length ? plural(toBill.length, 'finished visit has', 'finished visits have') + ' no invoice yet.' : 'Nothing is waiting.') + '</p>' +
+                    '<div class="now-actions"><a class="btn-quiet" href="billing.html"><i data-i="receipt"></i> Open billing</a></div>';
+            }
+
+            /* ---- Figures ---- */
+            $('sBilled').textContent = F.money(billed); $('sPaid').textContent = F.money(collected); $('sDue').textContent = F.money(due);
+            $('meter').style.width = pct + '%';
+            $('meterT').textContent = billed ? pct + '% of what was billed today has been collected today.' : 'Nothing was billed today yet.';
+
+            /* ---- Lines of the open invoice ---- */
+            $('lines').innerHTML = inv ? inv.items.map(function (it) {
+                return '<li><span>' + esc(it.desc) + (it.qty > 1 ? ' x ' + it.qty : '') + '</span><span class="amt">' + F.money(it.qty * it.price) + '</span></li>';
+            }).join('') + '<li class="tot"><span>Total</span><span class="amt">' + F.money(inv.total) + '</span></li>' +
+                '<li><span>Paid</span><span class="amt">' + F.money(inv.paid) + '</span></li>' +
+                '<li class="due"><span>Balance</span><span class="amt">' + F.money(inv.balance) + '</span></li>'
+                : '<li class="empty-line">No open invoice.</li>';
+
+            /* ---- Tools ---- */
+            var tools = [
+                ['billing.html',  'receipt',      'Billing',  'Invoices and payments', toBill.length ? '<span class="cap-n alert">' + toBill.length + ' to invoice</span>' : (due > 0 ? '<span class="cap-n alert">' + F.money(due) + '</span>' : '')],
+                ['patients.html', 'people-fill',  'Patients', 'Look up a patient', '']
+            ];
+            $('caps').innerHTML = tools.map(function (t) {
+                return '<a class="cap" href="' + t[0] + '"><span class="cap-l"><i data-i="' + t[1] + '"></i></span>' +
+                       '<span class="cap-r"><span class="txt"><strong>' + t[2] + '</strong><small>' + t[3] + '</small></span>' + t[4] + '</span></a>';
+            }).join('');
+
+            renderSearch();
+            HMS.paint(document.body);
+        }
+
+        /* ---- Patient search ---- */
+        function renderSearch() {
+            var t = $('pq').value.trim().toLowerCase(), d = HMS.digits(t);
+            if (!t) { $('pres').innerHTML = ''; return; }
+            var hits = F.patients.load().filter(function (p) {
+                return p.name.toLowerCase().indexOf(t) > -1 || p.id.toLowerCase().indexOf(t) > -1 || (d.length > 2 && HMS.digits(p.phone).indexOf(d) > -1);
+            }).slice(0, 5);
+            if (!hits.length) { $('pres').innerHTML = '<div class="card res-none"><strong>No patient matches "' + esc($('pq').value.trim()) + '"</strong><span class="muted">Check the spelling.</span></div>'; return; }
+            $('pres').innerHTML = '<ul class="card res-list">' + hits.map(function (p) {
+                return '<li><a class="res-a" href="patients.html?q=' + encodeURIComponent(p.id) + '"><span class="txt"><span class="nm">' + esc(p.name) + '</span>' +
+                       '<span class="why">' + p.id + ' · ' + p.phone + '</span></span>' + (p.status === 'Inactive' ? '<span class="chip mute">Inactive</span>' : '') + '</a></li>';
+            }).join('') + '</ul>';
+        }
+        $('pq').addEventListener('input', renderSearch);
+        $('pq').addEventListener('keydown', function (e) { if (e.key === 'Escape') { this.value = ''; renderSearch(); } });
+
+        F.on(render);
+        render();
+        F.pullBilling(true);
+    })();
+</script>
+</body>
+</html>

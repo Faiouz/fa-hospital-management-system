@@ -1,0 +1,69 @@
+/* FA Hospital login page (split layout). Loaded after site.css.
+   All class names start with lg- so other pages are not affected. */
+.lg-page{display:grid;grid-template-columns:1.05fr 1fr;min-height:calc(100vh - 72px)}
+
+/* Left: photo + message */
+.lg-side{position:relative;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:56px;overflow:hidden;background:#0b0f0c url("photos/building.jpg") center/cover no-repeat}
+.lg-side::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,30,18,.25) 0%,rgba(8,30,18,.55) 50%,rgba(6,20,12,.92) 100%)}
+.lg-side>*{position:relative}
+.lg-side h2{font-size:clamp(28px,3.2vw,40px);margin-bottom:12px;max-width:14em}
+.lg-side p{color:#d3e4d9;font-size:17px;max-width:30em;margin-bottom:28px}
+.lg-points{list-style:none;padding:0;display:grid;gap:12px}
+.lg-points li{display:flex;align-items:center;gap:12px;font-size:16px;color:#e6f1ea}
+.lg-points .ic{flex:none;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center}
+.lg-points svg{width:18px;height:18px;stroke:#8be0aa;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Right: form */
+.lg-main{background:var(--soft);display:grid;place-items:center;padding:40px 20px}
+.lg-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:40px 36px 30px;box-shadow:0 1px 2px rgba(16,40,28,.04),0 14px 34px rgba(16,40,28,.08)}
+.lg-card h1{font-size:32px;margin-bottom:6px}
+.lg-card .lg-sub{color:var(--muted);font-size:16px;margin-bottom:26px}
+
+.lg-alert{display:none;background:#fdeaea;color:var(--err);border:1px solid #f3c4c4;border-radius:10px;padding:12px 14px;font-size:15px;margin-bottom:18px}
+.lg-alert.show{display:block}
+
+.lg-field{margin-bottom:18px}
+.lg-field label{display:block;font-size:15px;font-weight:600;margin-bottom:7px}
+.lg-wrap{position:relative}
+.lg-wrap .lead{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:flex;color:#8a9a91;pointer-events:none}
+.lg-wrap .lead svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lg-wrap input{width:100%;height:50px;font:inherit;font-size:16px;padding:0 16px 0 44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.lg-wrap input::placeholder{color:#9aa8a0}
+.lg-wrap input:hover{border-color:#b8c7be}
+.lg-wrap input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 4px rgba(31,162,79,.18)}
+.lg-wrap.pw input{padding-right:70px}
+.lg-wrap .show{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;color:var(--accent-text);font-family:inherit;font-weight:600;font-size:15px;padding:8px 10px;border-radius:8px}
+.lg-wrap .show:hover{background:var(--soft)}
+.lg-field.bad input{border-color:var(--err);box-shadow:0 0 0 4px rgba(198,40,40,.1)}
+.lg-msg{display:none;color:var(--err);font-size:14px;margin-top:6px}
+.lg-field.bad .lg-msg{display:block}
+
+.lg-btn{width:100%;height:52px;border:0;border-radius:10px;background:var(--btn);color:#fff;font-family:inherit;font-weight:600;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;transition:background .15s}
+.lg-btn:hover{background:var(--deep)}
+.lg-btn[disabled]{opacity:.75;cursor:progress}
+.lg-btn .spin{display:none;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:lgspin .7s linear infinite}
+.lg-btn.busy .spin{display:block}
+@keyframes lgspin{to{transform:rotate(360deg)}}
+
+.lg-alt{text-align:center;margin-top:22px;font-size:16px;color:var(--muted)}
+.lg-alt a{font-weight:600;color:var(--accent-text)}
+
+.lg-demo{margin-top:22px;border:1px dashed var(--line);border-radius:10px;background:var(--soft);font-size:14px;color:var(--muted)}
+.lg-demo summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:600;color:#3d4c44;display:flex;justify-content:space-between;align-items:center}
+.lg-demo summary::-webkit-details-marker{display:none}
+.lg-demo summary::after{content:"+";font-size:18px;color:var(--accent-text)}
+.lg-demo[open] summary::after{content:"\2013"}
+.lg-demo .body{padding:0 14px 14px;line-height:1.7}
+.lg-demo code{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;color:var(--accent-text)}
+.lg-demo dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:8px}
+.lg-demo dt{font-weight:600;color:#3d4c44}
+.lg-demo dd{margin:0}
+
+.lg-legal{text-align:center;font-size:13px;color:#8a9a91;margin-top:20px}
+
+@media(max-width:900px){
+  .lg-page{grid-template-columns:1fr}
+  .lg-side{display:none}
+  .lg-main{padding:28px 16px;align-items:start}
+  .lg-card{padding:30px 22px 24px}
+}

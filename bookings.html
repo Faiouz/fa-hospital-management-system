@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Booked visits - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Doctor Receptionist Patient">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+        <a class="btn-main" id="bookBtn" href="appointments.html"><i data-i="plus-lg"></i> Book appointment</a>
+    </header>
+
+    <h1 class="page-title" id="title">Booked visits</h1>
+    <p class="page-sub" id="count"></p>
+
+    <div class="note ok" id="msg" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <div class="panel flush" id="list"></div>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    HMS.flow.ready(function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var me = Auth.user();
+        var role = me.role;
+        var canCancel = role !== 'Doctor';              // doctors see their day, reception and admin manage it
+        var canMove = role === 'Admin' || role === 'Patient';   // the receptionist cannot move a visit for a patient: the admin does that
+        var asking = null;
+
+        if (role === 'Patient') $('title').textContent = 'My appointments';
+        if (role === 'Doctor') { $('title').textContent = 'My schedule'; $('bookBtn').hidden = true; }
+
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+
+        function mine() {
+            // The server already sends each person only the visits they may see (a patient their own, a doctor their own),
+            // so the page does not filter by name. Names can differ (the login name and the patient record), and that hid visits.
+            return HMS.bookings.load().sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+        }
+
+        function render() {
+            var list = mine();
+            $('count').textContent = list.length === 1 ? '1 upcoming visit' : list.length + ' upcoming visits';
+            if (!list.length) {
+                $('list').innerHTML = '<div class="empty"><p class="empty-title">No visits booked</p><p>Booked appointments appear here.</p></div>';
+                return;
+            }
+            $('list').innerHTML = list.map(function (b) {
+                var when = new Date(b.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+                var act = '';
+                if (canCancel) {
+                    act = asking === b.id
+                        ? '<span class="ask">Cancel this visit?</span><button class="btn-danger btn-small" data-do="yes" data-id="' + b.id + '" type="button">Yes, cancel</button><button class="btn-quiet btn-small" data-do="no" type="button">Keep</button>'
+                        : (canMove ? '<a class="btn-quiet btn-small" href="appointments.html?reschedule=' + encodeURIComponent(b.id) + '">Reschedule</a> ' : '') +
+                          '<button class="btn-quiet btn-small danger" data-do="ask" data-id="' + b.id + '" type="button">Cancel</button>';
+                }
+                return '<div class="visit"><div class="when"><strong>' + when + '</strong><span>' + b.time + '</span></div>' +
+                       '<div class="what"><span class="nm">' + esc(role === 'Patient' ? b.doctor : b.patient) + '</span>' +
+                       '<span class="muted">' + esc(role === 'Patient' ? b.id : (role === 'Doctor' ? b.id : b.doctor + ' · ' + b.id)) + '</span></div>' +
+                       '<div class="act">' + act + '</div></div>';
+            }).join('');
+        }
+
+        $('list').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-do]');
+            if (!b || !canCancel) return;
+            var act = b.getAttribute('data-do');
+            $('msg').hidden = true;
+            if (act === 'ask') asking = b.getAttribute('data-id');
+            else if (act === 'no') asking = null;
+            else if (act === 'yes') {
+                HMS.bookings.remove(b.getAttribute('data-id')).then(function (res) {
+                    asking = null;
+                    say(res.ok ? 'The visit was cancelled and the time is free again.' : res.error);
+                    render();
+                });
+                return;
+            }
+            render();
+        });
+
+        HMS.flow.on(render);
+        HMS.flow.autoRefresh();      // a booking made on another computer appears here by itself
+        render();
+    });
+</script>
+</body>
+</html>

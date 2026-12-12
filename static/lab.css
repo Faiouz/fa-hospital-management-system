@@ -1,0 +1,31 @@
+/* Lab desk (lab-desk.html). Builds on app.css, doctor.css and finance.css. */
+.stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat .v.bad { color: #a8352b; }
+.next-who { color: var(--muted); margin: 2px 0 0; }
+.pipe { display: flex; gap: 4px; margin: 14px 0 6px; max-width: 320px; }
+.pipe span { flex: 1; height: 8px; border-radius: 999px; background: var(--track); }
+.pipe span.on { background: var(--sage); }
+.stage-t { margin: 0 0 4px; color: var(--muted); font-size: .9rem; }
+
+.work { list-style: none; margin: 0; padding: 0; }
+.wk { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 14px 2px; border-top: 1px solid var(--line); }
+.wk:first-child { border-top: 0; }
+.wk .txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.wk .nm { font-weight: 700; }
+.wk .why { color: var(--muted); font-size: .9rem; }
+.wk .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.wk .pipe { grid-column: 1 / -1; margin: 0; max-width: none; }
+.wk .pipe span { background: var(--track); }
+.wk .pipe span.on { background: var(--sage); }
+.wk.bad .pipe span.on { background: #d1493d; }
+.btn-warnish { border: 1.5px solid #d1493d; color: #a8352b; background: var(--surface); border-radius: 999px; font-weight: 600; padding: 6px 14px; }
+.btn-warnish:hover { background: #fbeceb; }
+.fu li { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.fu li:first-child { border-top: 0; }
+.fu .txt { flex: 1; display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+
+@media (max-width: 760px) {
+    .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wk { grid-template-columns: minmax(0, 1fr); }
+    .wk .acts { justify-content: flex-start; }
+}

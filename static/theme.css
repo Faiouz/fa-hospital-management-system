@@ -1,0 +1,105 @@
+/* Dark mode. theme.js sets data-theme="dark" on <html>; this file only reacts to that.
+   Everything dark is inside "@media screen", so printing and PDFs stay on white paper.
+   The light colours live in app.css / site.css as variables; here the same variables get dark values. */
+
+/* ---------- the round button (both themes) ---------- */
+.theme-toggle {
+    position: fixed; left: 16px; bottom: 16px; z-index: 900; width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; padding: 0; cursor: pointer;
+    background: var(--surface, #fff); color: var(--accent-text, #0f5a2e); border: 1px solid var(--line, #d9e2db);
+    box-shadow: 0 6px 18px rgba(11, 15, 12, .18);
+}
+.theme-toggle:hover { border-color: var(--sage, #17803f); }
+.theme-toggle:focus-visible { outline: 3px solid var(--sage, #17803f); outline-offset: 3px; }
+.theme-toggle svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media print { .theme-toggle { display: none !important; } }
+@media (max-width: 640px) {                                  /* phones: smaller, and out of the way of the edit pages' save bar */
+    .theme-toggle { width: 38px; height: 38px; left: 10px; bottom: 10px; }
+    .theme-toggle svg { width: 18px; height: 18px; }
+    body:has(.savebar:not([hidden])) .theme-toggle { display: none; }
+}
+
+@media screen {
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* the staff and patient pages (app.css) */
+    --paper: #0e1411;  --surface: #16201a;  --surface-2: #1c2822;
+    --ink: #e7f0ea;   --muted: #9db1a5;    --line: #2b3a31;
+    --mint: #1b2e23;  --track: #2a382f;
+    --accent-text: #8be0aa;  --strong: #f5fbf7;
+    --sage-text: #6bd394;
+    --ok: #43c277;  --warn: #e0a84a;  --bad: #ec8179;
+    --bs-link-color-rgb: 139, 224, 170;  --bs-link-hover-color-rgb: 245, 251, 247;
+
+    /* the public pages (site.css, login.css) */
+    --white: #0e1411;  --soft: #121b16;
+}
+
+/* ================= staff and patient pages ================= */
+html[data-theme="dark"] .note.ok, html[data-theme="dark"] .chip.ok   { background: #17382a; color: #9fe3b9; }
+html[data-theme="dark"] .note.warn, html[data-theme="dark"] .chip.warn,
+html[data-theme="dark"] .cap-n.alert { background: #3b2f14; color: #f0c777; }
+html[data-theme="dark"] .note.bad, html[data-theme="dark"] .chip.bad  { background: #40201d; color: #f6aea8; }
+html[data-theme="dark"] .chip.mute { background: #26312b; color: #a9b9af; }
+html[data-theme="dark"] .pill.invalid, html[data-theme="dark"] .area.invalid { background: #3a1f1d; }
+html[data-theme="dark"] .slot.taken { background: #1d2823; border-color: #1d2823; color: #6f8177; }
+html[data-theme="dark"] .dot.off, html[data-theme="dark"] .stock.expired .bar span, html[data-theme="dark"] .lv.out .lvbar span,
+html[data-theme="dark"] .lv.expired .lvbar span, html[data-theme="dark"] .vs-dot { background: #5a6a61; }
+html[data-theme="dark"] .icon-btn:hover { background: #40201d; color: #f6aea8; }
+html[data-theme="dark"] .btn-quiet.danger, html[data-theme="dark"] .btn-quiet.danger:hover { color: #f2958c; }
+html[data-theme="dark"] .btn-quiet.danger:hover { border-color: #f2958c; }
+html[data-theme="dark"] .line.total { border-top-color: #3a4a41; }
+html[data-theme="dark"] .tl .pt { border-color: #566a5d; }
+html[data-theme="dark"] .tl li.is-done .pt { background: #566a5d; }
+html[data-theme="dark"] .up-next.is-confirm { background: #3b2f14; }
+html[data-theme="dark"] .confirm { color: #f0c777; }
+html[data-theme="dark"] .stars .off, html[data-theme="dark"] .pick .stars .off { color: #3a4a41; }
+html[data-theme="dark"] .stat .v.warn, html[data-theme="dark"] .lines .due { color: #e8b25a; }
+html[data-theme="dark"] .stat .v.bad { color: #f2958c; }
+html[data-theme="dark"] .btn-warnish { border-color: #e0736a; color: #f2958c; background: transparent; }
+html[data-theme="dark"] .btn-warnish:hover { background: #40201d; }
+html[data-theme="dark"] .miss { background: #3b2f14; color: #f0c777; }
+html[data-theme="dark"] .miss button:hover { background: #4a3b19; }
+html[data-theme="dark"] .ed-main .field.edited .pill, html[data-theme="dark"] .ed-main .field.edited .area { background: #17281f; border-color: #2f6b47; }
+html[data-theme="dark"] .fnote { color: #e8b25a; }
+html[data-theme="dark"] .achip { background: #40201d; color: #f6aea8; }
+html[data-theme="dark"] .diff .was { color: #f2958c; }
+html[data-theme="dark"] .diff .now { color: #8be0aa; }
+html[data-theme="dark"] .emerg { background: #40201d; color: #f6aea8; }
+html[data-theme="dark"] .ed-dlg, html[data-theme="dark"] .gd-dlg { background: var(--surface); color: var(--ink); }
+html[data-theme="dark"] .ed-dlg::backdrop, html[data-theme="dark"] .gd-dlg::backdrop { background: rgba(0, 0, 0, .65); }
+html[data-theme="dark"] .rows tbody tr:hover td { background: var(--surface-2); }
+
+/* ---------- page-specific styles written inside two pages ---------- */
+html[data-theme="dark"] .rp-tile, html[data-theme="dark"] .rp-card { background: var(--surface); }
+html[data-theme="dark"] .rp-bar.money { fill: #5cb0cf; }
+html[data-theme="dark"] .rec-tab { background: var(--surface); border-color: var(--line); color: var(--ink); }
+html[data-theme="dark"] .rec-tab[aria-selected="true"] { background: #1a8a47; border-color: #1a8a47; color: #fff; }
+html[data-theme="dark"] .rec-item { border-bottom-color: var(--line); }
+html[data-theme="dark"] .rec-sub, html[data-theme="dark"] .rec-body dt, html[data-theme="dark"] .rec-empty, html[data-theme="dark"] .rec-who { color: var(--muted); }
+html[data-theme="dark"] .rp-card summary { color: var(--accent-text); }
+html[data-theme="dark"] [style*="#a8352b"] { color: #f2958c !important; }      /* a few colours are written straight into the page */
+html[data-theme="dark"] [style*="#8a5a12"] { color: #e8b25a !important; }
+html[data-theme="dark"] [style*="#5b6862"] { color: var(--muted) !important; }
+html[data-theme="dark"] .lg-ok { background: #17382a; color: #9fe3b9; border-color: #2a5a40; }
+
+/* ================= public pages and login ================= */
+html[data-theme="dark"] body { color: var(--ink); }
+html[data-theme="dark"] input, html[data-theme="dark"] select { border-color: #3a4a41; }
+html[data-theme="dark"] .roles label { border-color: #3a4a41; }
+html[data-theme="dark"] .roles label:has(input:checked) { background: #17382a; }
+html[data-theme="dark"] .steps span { background: #2a382f; }
+html[data-theme="dark"] .alert.e, html[data-theme="dark"] .lg-alert { background: #40201d; color: #f6aea8; border-color: #6a2f2a; }
+html[data-theme="dark"] .alert.o { background: #17382a; color: #9fe3b9; }
+html[data-theme="dark"] .lg-wrap input { border-color: #3a4a41; }
+html[data-theme="dark"] .lg-wrap input:hover { border-color: #566a5d; }
+html[data-theme="dark"] .lg-wrap input::placeholder { color: #7f9287; }
+html[data-theme="dark"] .lg-wrap .lead, html[data-theme="dark"] .lg-legal { color: #8ea297; }
+html[data-theme="dark"] .lg-demo summary, html[data-theme="dark"] .lg-demo dt { color: #c5d4ca; }
+html[data-theme="dark"] .skip-link { background: #fff; color: #0f5132; }
+
+/* ---------- the notification list ---------- */
+html[data-theme="dark"] .nf-panel { box-shadow: 0 18px 40px rgba(0, 0, 0, .6); }
+html[data-theme="dark"] .nf-item.unread { background: var(--mint); }
+}

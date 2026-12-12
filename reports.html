@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reports - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <style>
+        /* Styles of this page only. The charts are plain SVG drawn by the script below (no chart library). */
+        .rp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .rp-tile { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+        .rp-tile small { display: block; color: var(--muted); }
+        .rp-tile b { display: block; font-family: var(--serif); font-size: 1.7rem; line-height: 1.2; }
+        .rp-tile span { font-size: .85rem; color: var(--muted); }
+        .rp-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        .rp-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+        .rp-card h2 { font-size: 1.1rem; margin: 0 0 2px; }
+        .rp-card p.sub { color: var(--muted); margin: 0 0 10px; font-size: .9rem; }
+        .rp-card svg { width: 100%; height: auto; display: block; }
+        .rp-empty { color: var(--muted); padding: 18px 0; }
+        .rp-bar { fill: var(--sage); }
+        .rp-bar.money { fill: #2f7d9a; }
+        .rp-bar.bad { fill: var(--bad); }
+        .rp-bar.warn { fill: var(--warn); }
+        .rp-track { fill: var(--mint); }
+        .rp-grid-line { stroke: var(--line); stroke-width: 1; }
+        .rp-mark { stroke: var(--ink); stroke-width: 2; }
+        .rp-txt { fill: var(--muted); font-size: 12px; font-family: var(--font); }
+        .rp-val { fill: var(--ink); font-size: 12px; font-family: var(--font); font-weight: 600; }
+        .rp-today { fill: var(--ink); font-weight: 700; }
+        .rp-card details { margin-top: 10px; }
+        .rp-card summary { cursor: pointer; color: var(--sage-dark); font-size: .9rem; }
+        .rp-card table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .9rem; }
+        .rp-card th, .rp-card td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+        .rp-card td.num, .rp-card th.num { text-align: right; }
+        @media print { .back, .no-print, .rp-card details { display: none; } .rp-card { break-inside: avoid; } }
+    </style>
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+        <button class="btn-quiet no-print" type="button" id="printBtn">Print this page</button>
+    </header>
+
+    <h1 class="page-title">Reports</h1>
+    <p class="page-sub" id="sub">Numbers from the database. Only the administrator can see this page.</p>
+
+    <div class="note bad" id="msg" role="alert" hidden><span id="msgText"></span></div>
+
+    <section class="rp-tiles" id="tiles" aria-label="Totals"></section>
+
+    <div class="rp-grid">
+        <section class="rp-card" aria-labelledby="h1">
+            <h2 id="h1">Visits per day</h2>
+            <p class="sub" id="s1"></p>
+            <div id="c1"></div>
+        </section>
+        <section class="rp-card" aria-labelledby="h2">
+            <h2 id="h2">Money received per day</h2>
+            <p class="sub" id="s2"></p>
+            <div id="c2"></div>
+        </section>
+        <section class="rp-card" aria-labelledby="h3">
+            <h2 id="h3">Medicines to reorder</h2>
+            <p class="sub" id="s3"></p>
+            <div id="c3"></div>
+        </section>
+        <section class="rp-card" aria-labelledby="h4">
+            <h2 id="h4">Busiest doctors</h2>
+            <p class="sub" id="s4"></p>
+            <div id="c4"></div>
+        </section>
+        <section class="rp-card" aria-labelledby="h5">
+            <h2 id="h5">Most common diagnoses</h2>
+            <p class="sub" id="s5">Most frequently recorded ICD-10 diagnoses across completed consultations.</p>
+            <div id="c5"></div>
+        </section>
+    </div>
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var F = HMS.flow;                       // F.money turns cents into text such as $40.00 (one place for the currency)
+        var $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        var SVG = 'http://www.w3.org/2000/svg';
+
+        /* ------------------------------------------------------------------ helpers */
+        function niceStep(max, lines) {                 // a round step (1, 2, 5, 10, 20, 50 ...) so the axis has about 4 lines
+            var raw = Math.max(max, 1) / lines, pow = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+            var f = raw / pow;
+            return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
+        }
+        function dayParts(iso) {
+            var d = new Date(iso + 'T12:00:00');
+            return { w: d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2), n: d.getDate(), long: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) };
+        }
+        function dollars(cents) { return '$' + Math.round(cents / 100); }     // short form for the chart; the table has the exact amount
+
+        /* A table with the same numbers: for screen readers, for printing, and to read exact values. */
+        function table(caption, head, rows) {
+            return '<details><summary>Show the numbers</summary><table><caption class="visually-hidden">' + esc(caption) + '</caption><thead><tr>' +
+                head.map(function (h, i) { return '<th scope="col"' + (i ? ' class="num"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+                rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (i ? ' class="num"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+                '</tbody></table></details>';
+        }
+
+        /* ------------------------------------------------------------------ column chart: one bar per day */
+        function columns(days, key, fmtAxis, fmtTip, cls, what) {
+            var W = 700, H = 260, L = 52, R = 10, T = 22, B = 44, pw = W - L - R, ph = H - T - B;
+            var max = 0; days.forEach(function (d) { max = Math.max(max, d[key]); });
+            var step = niceStep(max, 4), top = Math.ceil(max / step) * step || step;
+            function y(v) { return T + ph - (v / top) * ph; }
+            var slot = pw / days.length, bw = slot * 0.6, s = '';
+            for (var v = 0; v <= top + 0.001; v += step) {
+                s += '<line class="rp-grid-line" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>' +
+                     '<text class="rp-txt" x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + esc(fmtAxis(v)) + '</text>';
+            }
+            days.forEach(function (d, i) {
+                var x = L + i * slot + (slot - bw) / 2, p = dayParts(d.date), h = (d[key] / top) * ph, last = i === days.length - 1;
+                s += '<rect class="rp-bar ' + cls + '" x="' + x + '" y="' + y(d[key]) + '" width="' + bw + '" height="' + h + '" rx="3"><title>' + esc(p.long + ': ' + fmtTip(d[key])) + '</title></rect>';
+                if (d[key] > 0) s += '<text class="rp-val" x="' + (x + bw / 2) + '" y="' + (y(d[key]) - 5) + '" text-anchor="middle">' + esc(fmtAxis(d[key])) + '</text>';
+                s += '<text class="rp-txt' + (last ? ' rp-today' : '') + '" x="' + (x + bw / 2) + '" y="' + (H - 24) + '" text-anchor="middle">' + p.w + '</text>' +
+                     '<text class="rp-txt' + (last ? ' rp-today' : '') + '" x="' + (x + bw / 2) + '" y="' + (H - 9) + '" text-anchor="middle">' + p.n + '</text>';
+            });
+            return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(what) + '">' + s + '</svg>';
+        }
+
+        /* ------------------------------------------------------------------ horizontal bars: one row per doctor or medicine */
+        function rowsChart(rows, what) {
+            var W = 700, L = 190, R = 215, RH = 38, H = rows.length * RH + 6, bar = W - L - R, s = '';
+            rows.forEach(function (r, i) {
+                var y = 4 + i * RH, w = Math.max(0, Math.min(1, r.frac)) * bar;
+                s += '<text class="rp-txt" x="' + (L - 10) + '" y="' + (y + 20) + '" text-anchor="end">' + esc(r.label) + '</text>' +
+                     '<rect class="rp-track" x="' + L + '" y="' + (y + 6) + '" width="' + bar + '" height="18" rx="9"/>' +
+                     '<rect class="rp-bar ' + (r.cls || '') + '" x="' + L + '" y="' + (y + 6) + '" width="' + w + '" height="18" rx="9"><title>' + esc(r.label + ': ' + r.text) + '</title></rect>';
+                if (r.marker) s += '<line class="rp-mark" x1="' + (L + bar) + '" x2="' + (L + bar) + '" y1="' + (y + 2) + '" y2="' + (y + 28) + '"/>';
+                s += '<text class="rp-val" x="' + (L + bar + 12) + '" y="' + (y + 20) + '">' + esc(r.text) + '</text>';
+            });
+            return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(what) + '">' + s + '</svg>';
+        }
+
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+        /* ------------------------------------------------------------------ the page */
+        function draw(d) {
+            var low = d.lowStock.length;
+            $('tiles').innerHTML =
+                '<div class="rp-tile"><small>Visits, last ' + d.chartDays + ' days</small><b>' + d.visitsTotal + '</b><span>finished visits</span></div>' +
+                '<div class="rp-tile"><small>Money received, last ' + d.chartDays + ' days</small><b>' + esc(F.money(d.revenueTotal)) + '</b><span>payments recorded</span></div>' +
+                '<div class="rp-tile"><small>Still to collect</small><b>' + esc(F.money(d.outstanding)) + '</b><span>on open invoices</span></div>' +
+                '<div class="rp-tile"><small>Medicines to reorder</small><b>' + low + '</b><span>' + (d.expired ? plural(d.expired, 'medicine is', 'medicines are') + ' expired' : 'none expired') + '</span></div>';
+
+            /* 1. visits per day */
+            $('s1').textContent = 'Finished visits in the last ' + d.chartDays + ' days. Today is the last bar.';
+            $('c1').innerHTML = d.visitsTotal
+                ? columns(d.days, 'visits', String, function (v) { return plural(v, 'visit', 'visits'); }, '', 'Finished visits per day, last ' + d.chartDays + ' days') +
+                  table('Finished visits per day', ['Day', 'Visits'], d.days.map(function (x) { return [dayParts(x.date).long, x.visits]; }))
+                : '<p class="rp-empty">No finished visits in the last ' + d.chartDays + ' days.</p>';
+
+            /* 2. money received per day */
+            $('s2').textContent = 'Payments recorded each day (money received, not money billed), last ' + d.chartDays + ' days.';
+            $('c2').innerHTML = d.revenueTotal
+                ? columns(d.days, 'revenue', dollars, F.money, 'money', 'Money received per day, last ' + d.chartDays + ' days') +
+                  table('Money received per day', ['Day', 'Received'], d.days.map(function (x) { return [dayParts(x.date).long, F.money(x.revenue)]; }))
+                : '<p class="rp-empty">No payments in the last ' + d.chartDays + ' days.</p>';
+
+            /* 3. medicines at or below their reorder level: the bar is "what is left compared with the reorder level" */
+            $('s3').textContent = 'Medicines at or below their reorder level. The black line is the reorder level.';
+            var lowRows = d.lowStock.map(function (m) {
+                var frac = m.reorder ? m.qty / m.reorder : 0;
+                return { label: m.name, frac: frac, text: m.qty + ' left (reorder at ' + m.reorder + ')', cls: frac <= 0.25 ? 'bad' : 'warn', marker: true };
+            });
+            $('c3').innerHTML = lowRows.length
+                ? rowsChart(lowRows, 'Medicines at or below their reorder level') +
+                  table('Medicines to reorder', ['Medicine', 'In stock', 'Reorder at'], d.lowStock.map(function (m) { return [m.name, m.qty, m.reorder]; }))
+                : '<p class="rp-empty">Every medicine is above its reorder level.</p>';
+
+            /* 4. busiest doctors */
+            $('s4').textContent = 'Finished visits per doctor in the last ' + d.doctorDays + ' days.';
+            var most = 0; d.doctors.forEach(function (x) { most = Math.max(most, x.visits); });
+            var docRows = d.doctors.map(function (x) { return { label: x.name, frac: most ? x.visits / most : 0, text: plural(x.visits, 'visit', 'visits') }; });
+            $('c4').innerHTML = docRows.length
+                ? rowsChart(docRows, 'Finished visits per doctor, last ' + d.doctorDays + ' days') +
+                  table('Finished visits per doctor', ['Doctor', 'Visits'], d.doctors.map(function (x) { return [x.name, x.visits]; }))
+                : '<p class="rp-empty">No finished visits in the last ' + d.doctorDays + ' days.</p>';
+
+            var diagnoses = d.commonDiagnoses || [];
+            $('c5').innerHTML = diagnoses.length
+                ? table('Most common diagnoses', ['ICD-10 code', 'Diagnosis', 'Completed visits'], diagnoses.map(function (x) { return [x.code, x.title, x.visits]; }))
+                : '<p class="rp-empty">No coded diagnoses have been recorded yet.</p>';
+        }
+
+        function fail(text) { $('msgText').textContent = text; $('msg').hidden = false; }
+
+        fetch('api/reports', { credentials: 'same-origin' }).then(function (r) {
+            return r.json().then(function (j) { return { status: r.status, body: j }; });
+        }).then(function (res) {
+            if (res.status === 401) { location.replace('login.html'); return; }
+            if (res.status === 403) { fail('Only the administrator can see the reports.'); return; }
+            if (!res.body.ok) { fail(res.body.error || 'The reports could not be loaded.'); return; }
+            draw(res.body);
+            HMS.paint(document.body);
+        }).catch(function () { fail('The reports could not be loaded. Check that the server is running.'); });
+
+        $('printBtn').addEventListener('click', function () { window.print(); });
+        HMS.paint(document.body);
+    })();
+</script>
+</body>
+</html>

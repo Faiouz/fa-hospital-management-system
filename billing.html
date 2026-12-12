@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Billing - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Billing">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+    </header>
+
+    <h1 class="page-title">Billing</h1>
+
+    <div class="note ok" id="msg" role="status" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <!-- Finished visits that have no invoice yet (Billing only) -->
+    <section id="toBillBox" hidden style="margin-bottom:20px">
+        <h2 style="font-size:1.1rem">Ready to invoice</h2>
+        <div id="toBill"></div>
+    </section>
+
+    <div id="pick" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"></div>
+
+    <article class="invoice" id="invoice" aria-live="polite"></article>
+
+    <form class="pay" id="f" novalidate hidden>
+        <div class="field">
+            <label for="amount">Amount received</label>
+            <div class="pay-row">
+                <div class="pill"><input id="amount" type="text" inputmode="decimal" placeholder="20.00" autocomplete="off"></div>
+                <div class="pill">
+                    <select id="method" aria-label="Payment method">
+                        <option value="">Method</option>
+                        <option>Cash</option>
+                        <option>Card</option>
+                        <option>Bank transfer</option>
+                        <option>Insurance</option>
+                    </select>
+                </div>
+                <button class="btn-main" type="submit">Record payment</button>
+            </div>
+            <div class="field-error"></div>
+        </div>
+    </form>
+    <p><button class="btn-quiet btn-small danger" id="void" type="button" hidden>Cancel this invoice</button></p>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;
+        var F = HMS.flow, $ = function (id) { return document.getElementById(id); };
+        var canEdit = u.role === 'Billing';                 // the administrator can only look
+        var current = new URLSearchParams(location.search).get('inv');
+        var confirming = false;
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+        function chip(s) {
+            return s === 'Paid' ? '<span class="chip ok">Paid</span>' : s === 'Void' ? '<span class="chip mute">Cancelled</span>'
+                 : s === 'Part paid' ? '<span class="chip warn">Partially paid</span>' : '<span class="chip bad">Unpaid</span>';
+        }
+        function find() {
+            var list = F.invoice.load();
+            var inv = list.filter(function (i) { return String(i.id) === String(current); })[0];
+            if (!inv) inv = list.filter(function (i) { return i.status === 'Unpaid' || i.status === 'Part paid'; })[0] || list[0];
+            return inv;
+        }
+
+        function render() {
+            var list = F.invoice.load(), inv = find();
+
+            /* ---- visits without an invoice ---- */
+            var tb = F.toBill();
+            $('toBillBox').hidden = !(canEdit && tb.length);
+            $('toBill').innerHTML = tb.map(function (v) {
+                return '<div class="line"><span>' + esc(v.who) + ' · ' + esc(v.pid) + ' · ' + esc(v.reason || 'Visit') + ' <span class="muted">(' + esc(v.doctor) + ', ' + v.date + ')</span></span>' +
+                       '<button class="btn-quiet btn-small" type="button" data-bill="' + esc(v.visit) + '">Create invoice</button></div>';
+            }).join('');
+
+            /* ---- choose an invoice ---- */
+            $('pick').innerHTML = list.length > 1 ? list.map(function (i) {
+                return '<button class="btn-quiet btn-small' + (inv && i.id === inv.id ? ' on' : '') + '" type="button" data-inv="' + i.id + '"' + (inv && i.id === inv.id ? ' aria-current="true"' : '') + '>' +
+                       esc(i.no) + ' · ' + esc(i.who) + '</button>';
+            }).join('') : '';
+
+            if (!inv) {
+                $('invoice').innerHTML = '<p class="sub">There are no invoices yet.</p>';
+                $('f').hidden = true; $('void').hidden = true;
+                HMS.paint(document.body);
+                return;
+            }
+            current = inv.id;
+            var lines = inv.items.map(function (it) {
+                return '<div class="line"><span>' + esc(it.desc) + (it.qty > 1 ? ' x ' + it.qty : '') + '</span><span>' + F.money(it.qty * it.price) + '</span></div>';
+            }).join('');
+            var pays = inv.payments.map(function (p) {
+                return '<div class="line"><span class="muted">' + esc(p.method) + ', ' + p.at.replace('T', ' ') + '</span><span>' + F.money(p.amount) + '</span></div>';
+            }).join('');
+            $('invoice').setAttribute('aria-label', 'Invoice ' + inv.no);
+            $('invoice').innerHTML = '<div class="invoice-head"><h2>' + esc(inv.no) + '</h2>' + chip(inv.status) + '</div>' +
+                '<p class="patient">' + esc(inv.who) + ' <span class="muted">' + esc(inv.pid) + '</span></p>' + lines +
+                '<div class="line total"><span>Total</span><span>' + F.money(inv.total) + '</span></div>' + pays +
+                '<div class="line"><span>Paid</span><span>' + F.money(inv.paid) + '</span></div>' +
+                '<div class="line due"><span>Balance</span><span>' + F.money(inv.status === 'Void' ? 0 : inv.balance) + '</span></div>' +
+                '<p><a class="btn-quiet btn-small" href="/api/billing/' + encodeURIComponent(inv.id) + '/pdf" target="_blank" rel="noopener">Print / PDF</a></p>';
+
+            var open = inv.status === 'Unpaid' || inv.status === 'Part paid';
+            $('f').hidden = !(canEdit && open);
+            $('void').hidden = !(canEdit && open && inv.paid === 0);
+            $('void').textContent = confirming ? 'Yes, cancel it' : 'Cancel this invoice';
+            HMS.paint(document.body);
+        }
+
+        $('toBill').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-bill]');
+            if (!b) return;
+            b.disabled = true;
+            F.createInvoice(b.getAttribute('data-bill')).then(function (res) {
+                if (res.ok) { current = res.id; say(res.message); } else say(res.error);
+                render();
+            });
+        });
+        $('pick').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-inv]');
+            if (!b) return;
+            current = b.getAttribute('data-inv'); confirming = false; $('msg').hidden = true; HMS.showError($('amount'), ''); render();
+        });
+
+        var amount = $('amount');
+        function check() {
+            var inv = find();
+            var raw = amount.value.trim();
+            if (!inv) return '';
+            if (inv.balance === 0) return 'This invoice is already paid in full.';
+            if (!raw) return 'Enter the amount received.';
+            if (!/^\d+(\.\d{1,2})?$/.test(raw)) return 'Use numbers only, with up to 2 decimals.';
+            var cents = Math.round(parseFloat(raw) * 100);
+            if (cents <= 0) return 'Enter an amount greater than 0.';
+            if (cents > inv.balance) return "The payment can't be more than the balance of " + F.money(inv.balance) + '.';
+            return '';
+        }
+        HMS.watch(amount, check);
+
+        $('f').addEventListener('submit', function (e) {
+            e.preventDefault();
+            $('msg').hidden = true;
+            var ok = HMS.showError(amount, check());
+            if (!$('method').value) { say('Choose how the patient paid.'); ok = false; }
+            if (!ok) { amount.focus(); return; }
+            var inv = find(), btn = this.querySelector('button[type=submit]'); btn.disabled = true;
+            F.payInvoice(inv.id, amount.value.trim(), $('method').value).then(function (res) {
+                btn.disabled = false;
+                if (res.ok) {
+                    var cents = Math.round(parseFloat(amount.value.trim()) * 100);
+                    amount.value = ''; $('method').value = '';
+                    say(res.full ? 'Payment recorded. The invoice is paid in full.' : 'Payment of ' + F.money(cents) + ' recorded. ' + F.money(res.balance) + ' is still due.');
+                } else if (res.errors && res.errors.amount) HMS.showError(amount, res.errors.amount);
+                else say(res.error);
+                render();
+            });
+        });
+
+        $('void').addEventListener('click', function () {
+            if (!confirming) { confirming = true; render(); return; }
+            var inv = find(); confirming = false;
+            F.voidInvoice(inv.id).then(function (res) { say(res.ok ? res.message : res.error); render(); });
+        });
+
+        F.on(render);
+        render();
+        F.pullBilling(true);
+    })();
+</script>
+</body>
+</html>

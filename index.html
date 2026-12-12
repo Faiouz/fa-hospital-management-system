@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Health, Our Priority - FA Hospital</title>
+<link href="static/site.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"><div class="wrap">
+  <a class="brand" href="index.html" aria-label="FA Hospital home"><img src="static/photos/logo.png" alt=""><span>FA Hospital</span></a>
+  <nav class="site" id="nav"></nav>
+</div></header>
+
+<main id="main" tabindex="-1" class="hero">
+  <div class="rain" aria-hidden="true" id="rain"></div>
+  <div class="wrap"><div class="hero-box">
+    <span class="badge">Now open: Women &amp; Children’s Wing</span>
+    <h1>Your health, our priority.</h1>
+    <p>Caring doctors, modern equipment and clear guidance under one roof, from your first check-up to specialist surgery.</p>
+    <div class="cta">
+      <a class="btn big" href="signup.html">Create an account</a>
+      <a class="btn ghost big" href="login.html">Log in</a>
+    </div>
+    <div class="facts">
+      <div><b>24/7</b><span>Emergency care</span></div>
+      <div><b>150+</b><span>Specialist doctors</span></div>
+    </div>
+  </div></div>
+</main>
+
+<script src="static/auth.js"></script>
+<script>
+/* Two columns of photos drift past. Four photos each keeps the page light. */
+(function () {
+    var sets = [['care1','care3','care5','care7'], ['care2','care4','care6','care1']];
+    var rain = document.getElementById('rain');
+    sets.forEach(function (set) {
+        var col = document.createElement('div'); col.className = 'col';
+        var track = document.createElement('div'); track.className = 'track';
+        set.concat(set).forEach(function (n) {
+            var i = new Image(); i.src = 'static/photos/' + n + '.jpg'; i.alt = ''; i.decoding = 'async';
+            track.appendChild(i);
+        });
+        col.appendChild(track); rain.appendChild(col);
+    });
+})();
+</script>
+</body>
+</html>

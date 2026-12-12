@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reception - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Receptionist">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top">
+            <a class="hub-brand" href="index.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <span class="dr-me">
+                    <span class="av" id="av">RE</span>
+                    <span class="who"><strong id="meName">Reception</strong><span>Receptionist</span></span>
+                </span>
+                <a class="signout" href="my-leave.html"><i data-i="calendar2-check-fill"></i> My leave</a>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+        <h1 class="hub-hello" id="hello">Welcome</h1>
+        <p class="dr-glance" id="glance"></p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide dr-main">
+
+    <div class="doc-pick" id="docPick" hidden></div>
+
+    <!-- Patients who are booked today and have not arrived yet -->
+    <section class="now-cap" aria-labelledby="expH">
+        <div class="now-l">
+            <svg class="now-ecg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M0 36H96L106 28L116 44L130 8L144 36H300"/>
+            </svg>
+            <small id="expSmall">Still to arrive</small>
+            <span class="num" id="expNum"></span>
+        </div>
+        <div class="now-r">
+            <h2 class="now-name" id="expH" style="font-size:1.5rem">Expected today</h2>
+            <ul class="arrivals" id="arrivals"></ul>
+            <div class="up-next">
+                <span class="lbl">Front desk</span>
+                <a class="btn-quiet btn-small" href="patient-new.html"><i data-i="plus-lg"></i> Register patient</a>
+                <a class="btn-quiet btn-small" href="appointments.html"><i data-i="calendar2-check-fill"></i> Book appointment</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="note ok dr-note" id="msg" role="status" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <div class="dr-grid">
+
+        <div class="dr-col">
+            <section class="card" aria-labelledby="qH">
+                <div class="card-h">
+                    <h2 id="qH">Waiting room</h2>
+                    <a href="queue.html">Open waiting room</a>
+                </div>
+                <p class="serving-line" id="serving"></p>
+                <ul class="rows queue-rows" id="queue"></ul>
+            </section>
+        </div>
+
+        <div class="dr-col">
+            <div class="find">
+                <label class="finder" for="pq">
+                    <i data-i="search"></i>
+                    <input id="pq" type="search" placeholder="Name, ID or phone" aria-label="Find a patient by name, ID or phone" autocomplete="off">
+                </label>
+                <div class="pres" id="pres" aria-live="polite"></div>
+            </div>
+
+            <nav class="dr-caps" id="caps" aria-label="Reception tools"></nav>
+
+            <section class="card" aria-labelledby="upH">
+                <div class="card-h">
+                    <h2 id="upH">Coming up</h2>
+                    <a href="bookings.html">All bookings</a>
+                </div>
+                <ul class="rows" id="upcoming"></ul>
+            </section>
+        </div>
+
+    </div>
+
+    <p class="dr-foot">
+        Demo data. <button class="linklike" id="reset" type="button">Reset the demo data</button>
+    </p>
+</main>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;                       // app.js already sent them to the login page
+
+        var F = HMS.flow;
+        var LONG_WAIT = 30;                   // minutes: a wait this long is flagged
+        var $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+        function dayLabel(iso) {
+            var t = new Date(HMS.today() + 'T00:00:00'), d = new Date(iso + 'T00:00:00');
+            var diff = Math.round((d - t) / 86400000);
+            if (diff === 0) return 'Today';
+            if (diff === 1) return 'Tomorrow';
+            return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+        }
+
+        /* ---- Header ---- */
+        var h = new Date().getHours();
+        $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + u.first;
+        $('meName').textContent = u.first + ' ' + u.last;
+        $('av').textContent = (u.first[0] + u.last[0]).toUpperCase();
+        var today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        function render() {
+            var expected = F.bookedAll(), waiting = F.waiting(), cur = F.current();      // expected: every doctor; the waiting room: the doctor chosen above
+            var waitingAll = F.allVisits().filter(function (x) { return x.state === 'wait'; }).length;
+            var upcoming = HMS.bookings.load().filter(function (b) { return b.date > HMS.today(); })
+                .sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+            var longest = waiting.length * F.MINUTES_PER_VISIT;
+
+            $('glance').textContent = today + ' · ' + expected.length + ' still to arrive, ' + waitingAll + ' waiting' +
+                (waiting.length ? ', about ' + longest + ' min for the last in line with ' + F.DOCTOR : '');
+
+            /* ---- Expected today, with check-in ---- */
+            $('expNum').textContent = expected.length || 'All in';
+            $('expSmall').textContent = expected.length ? (expected.length === 1 ? 'Patient to arrive' : 'Patients to arrive') : 'Everyone is here';
+            $('arrivals').innerHTML = expected.length ? expected.map(function (v) {
+                return '<li><span class="when">' + v.time + '</span><span class="txt"><span class="nm">' + esc(v.who) + '</span><span class="why">' + esc(v.why) + ' · ' + esc(v.doctor) + '</span></span>' +
+                       '<button class="btn-quiet btn-small" type="button" data-noshow="' + v.id + '">No show</button>' +
+                       '<button class="btn-main btn-small" type="button" data-in="' + v.id + '"><i data-i="check-circle-fill"></i> Check in</button></li>';
+            }).join('') : '<li class="calm">Everyone booked for today has arrived.</li>';
+
+            /* ---- Waiting room ---- */
+            $('serving').textContent = (cur ? 'Now serving ' + F.ticket(cur.ticket) + ', ' + cur.who : 'The room is free') + ' · ' + F.DOCTOR + ', ' + F.ROOM;
+            $('queue').innerHTML = waiting.length ? waiting.map(function (p, i) {
+                var wait = (i + 1) * F.MINUTES_PER_VISIT, long = wait >= LONG_WAIT;
+                var tail = p.notified ? '<span class="chip ok">Patient told</span>'
+                         : long ? '<button class="btn-quiet btn-small" type="button" data-tell="' + p.id + '">Tell about the delay</button>' : '';
+                return '<li><span class="ticket">' + F.ticket(p.ticket) + '</span>' +
+                       '<span class="txt"><span class="nm">' + esc(p.who) + '</span><span class="why">' + esc(p.why) + '</span></span>' +
+                       (long && !p.notified ? '<span class="chip warn">Longer than usual</span>' : '') + tail +
+                       '<span class="eta">about ' + wait + ' min</span></li>';
+            }).join('') : '<li class="empty-line">No one is waiting. Check patients in from the list above.</li>';
+
+            /* ---- Tools ---- */
+            var tools = [
+                ['patients.html',     'people-fill',          'Patients',      'Find, register and update', ''],
+                ['appointments.html', 'calendar2-check-fill', 'Appointments',  'Book visits', ''],
+                ['bookings.html',     'clock-history',        'Booked visits', 'View and cancel', HMS.bookings.load().length ? '<span class="cap-n">' + HMS.bookings.load().length + '</span>' : ''],
+                ['queue.html',        'clock-history',        'Waiting room',  'Who is next', '<span class="cap-n">' + waiting.length + '</span>']
+            ];
+            $('caps').innerHTML = tools.map(function (t) {
+                return '<a class="cap" href="' + t[0] + '"><span class="cap-l"><i data-i="' + t[1] + '"></i></span>' +
+                       '<span class="cap-r"><span class="txt"><strong>' + t[2] + '</strong><small>' + t[3] + '</small></span>' + t[4] + '</span></a>';
+            }).join('');
+
+            /* ---- Coming up ---- */
+            var SHOWN = 6;                                  // the card shows the next 6; the rest are one click away
+            $('upcoming').innerHTML = (upcoming.length ? upcoming.slice(0, SHOWN).map(function (b) {
+                return '<li><span class="txt"><span class="nm">' + esc(b.patient) + '</span><span class="why">' + esc(b.doctor) + '</span></span>' +
+                       '<span class="muted">' + dayLabel(b.date) + ', ' + b.time + '</span></li>';
+            }).join('') : '<li class="empty-line">No bookings after today. <a href="appointments.html">Book an appointment</a>.</li>') +
+                (upcoming.length > SHOWN ? '<li class="empty-line"><a href="bookings.html">+ ' + (upcoming.length - SHOWN) + ' more booked ' + (upcoming.length - SHOWN === 1 ? 'visit' : 'visits') + '. See all bookings</a></li>' : '');
+
+            renderSearch();
+            HMS.paint(document.body);
+        }
+
+        /* ---- Patient search: name, ID or phone ---- */
+        function renderSearch() {
+            var t = $('pq').value.trim().toLowerCase(), d = HMS.digits(t);
+            if (!t) { $('pres').innerHTML = ''; return; }
+            var hits = F.patients.load().filter(function (p) {
+                return p.name.toLowerCase().indexOf(t) > -1 || p.id.toLowerCase().indexOf(t) > -1 ||
+                       (d.length > 2 && HMS.digits(p.phone).indexOf(d) > -1);
+            }).slice(0, 5);
+            if (!hits.length) {
+                $('pres').innerHTML = '<div class="card res-none"><strong>No patient matches "' + esc($('pq').value.trim()) + '"</strong>' +
+                    '<span class="muted">Check the spelling, or <a href="patient-new.html">register a new patient</a>.</span></div>';
+                return;
+            }
+            var day = F.allVisits();
+            $('pres').innerHTML = '<ul class="card res-list">' + hits.map(function (p) {
+                var v = day.filter(function (x) { return x.pid === p.id; })[0];
+                var tag = p.status === 'Inactive' ? '<span class="chip mute">Inactive</span>' : !v ? '' : { now: '<span class="chip ok">In the room</span>',
+                    wait: '<span class="chip sage">Waiting · ' + F.ticket(v.ticket) + '</span>', booked: '<span class="chip mute">Booked today</span>', done: '<span class="chip mute">Seen today</span>' }[v.state];
+                return '<li><a class="res-a" href="patients.html?q=' + encodeURIComponent(p.id) + '"><span class="txt"><span class="nm">' + esc(p.name) + '</span>' +
+                       '<span class="why">' + p.id + ' · ' + p.phone + '</span></span>' + tag + '</a>' +
+                       '<a class="btn-quiet btn-small" href="patient-edit.html?id=' + encodeURIComponent(p.id) + '">Edit</a>' +
+                       (p.status === 'Inactive' ? '' : '<a class="btn-quiet btn-small" href="appointments.html?patient=' + encodeURIComponent(p.id) + '">Book</a>') + '</li>';
+            }).join('') + '</ul>';
+        }
+        $('pq').addEventListener('input', renderSearch);
+        $('pq').addEventListener('keydown', function (e) { if (e.key === 'Escape') { this.value = ''; renderSearch(); } });
+
+        document.addEventListener('click', function (e) {
+            var inb = e.target.closest('button[data-in]');
+            if (inb) {
+                inb.disabled = true;                 // one click is enough
+                F.checkIn(inb.getAttribute('data-in')).then(function (r) {
+                    if (r.ok) say(r.visit.who + ' is checked in. Queue number ' + F.ticket(r.visit.ticket) + (r.visit.doctor ? ' with ' + r.visit.doctor + '. To see that queue, choose the doctor in "Showing the day of".' : '.'));
+                });
+                return;
+            }
+            var ns = e.target.closest('button[data-noshow]');
+            if (ns) {
+                var gone = F.bookedAll().filter(function (x) { return x.id === ns.getAttribute('data-noshow'); })[0];
+                if (!gone || !confirm('Mark ' + gone.who + ' as a no show? Their time becomes free for other bookings.')) return;
+                ns.disabled = true;
+                F.noShow(gone.id).then(function (r) { if (r.ok) say(gone.who + ' is marked as a no show.'); });
+                return;
+            }
+            var tell = e.target.closest('button[data-tell]');
+            if (tell) {
+                tell.disabled = true;
+                F.notifyDelay(tell.getAttribute('data-tell')).then(function (r) {
+                    if (r.ok) say(r.visit.who + ' was told about the delay. (Prototype: no real message is sent.)');
+                });
+            }
+        });
+        $('reset').addEventListener('click', function () { F.reset(); say('The demo data is back to the start.'); });
+
+        F.picker('docPick');
+        F.on(render);
+        F.autoRefresh();
+        render();
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Staff - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+        <a class="btn-main" href="staff-new.html"><i data-i="plus-lg"></i> Add staff</a>
+    </header>
+
+    <h1 class="page-title">Staff</h1>
+
+    <div class="note ok" id="msg" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <div class="people" id="people"></div>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var F = HMS.flow, me = Auth.user();
+        var box = document.getElementById('people');
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function initials(n) {
+            return n.replace(/^Dr\.\s*/, '').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+        }
+        function isMe(s) { return me && s.email && s.email.toLowerCase() === String(me.email).toLowerCase(); }
+        function say(t) {
+            document.getElementById('msgText').textContent = t;
+            document.getElementById('msg').hidden = false;
+        }
+
+        function render() {
+            var staff = F.staff.load();
+            box.innerHTML = staff.length ? staff.map(function (s) {
+                var edit = '<a class="btn-quiet btn-small" href="staff-edit.html?id=' + encodeURIComponent(s.id) + '"><i data-i="pencil"></i> Edit</a>';
+                var actions = isMe(s) ? edit + '<span class="chip mute">This is you</span>'
+                    : edit + '<button class="btn-quiet btn-small" data-do="toggle" data-id="' + esc(s.id) + '" type="button">' + (s.on ? 'Deactivate' : 'Activate') + '</button>';
+                var miss = F.staffMissing(s).length;
+                return '<article class="person' + (s.on ? '' : ' off') + '" title="' + esc(s.id) + '">' +
+                       '<span class="dot' + (s.on ? '' : ' off') + '" role="img" aria-label="' + (s.on ? 'Active' : 'Inactive') + '"></span>' +
+                       '<div class="avatar">' + esc(initials(s.name)) + '</div>' +
+                       '<h2>' + esc(s.name) + '</h2><p>' + esc(s.role) + (s.on ? '' : ' · inactive') + (s.leaveNow ? ' · on leave' : '') +
+                       (miss ? ' · <a href="staff-edit.html?id=' + encodeURIComponent(s.id) + '" style="color:#8a5a12">' + miss + ' missing</a>' : '') + '</p>' +
+                       '<div class="person-actions">' + actions + '</div></article>';
+            }).join('') : '<p class="sub">Loading the staff list...</p>';
+            HMS.paint(box);
+        }
+
+        box.addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-do]');
+            if (!b) return;
+            var s = F.staff.load().filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+            if (!s) return;
+            document.getElementById('msg').hidden = true;
+            b.disabled = true;
+            var body = { name: s.first + ' ' + s.last, email: s.email, phone: s.phone, dept: s.dept, licence: s.licence, specialty: s.specialty,
+                         room: s.room, years: s.years === null ? '' : s.years, counter: s.counter, section: s.section, status: s.on ? 'Inactive' : 'Active' };
+            F.saveStaff(s.id, body).then(function (res) {
+                if (res.ok) say(s.name + (s.on ? ' is now inactive and cannot log in. Their records stay.' : ' is active again and can log in.'));
+                else say(res.error);
+                render();
+            });
+        });
+
+        F.on(render);
+        render();
+        F.pullStaff(true);
+    })();
+</script>
+</body>
+</html>

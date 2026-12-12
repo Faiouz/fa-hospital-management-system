@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Doctor profile - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/patient.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Receptionist Patient">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band" style="padding-bottom:150px">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top" style="margin-bottom:0">
+            <a class="hub-brand" href="dashboard.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <a class="signout" href="doctors.html"><i data-i="arrow-left"></i> All doctors</a>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide dr-main"></main>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script src="static/doctors.js"></script>
+<script>
+    (function () {
+        var D = HMS.doctors;
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        var id = new URLSearchParams(location.search).get('id');
+        var d = D.byId(id);
+        var main = document.getElementById('main');
+
+        if (!d) {
+            document.title = 'Doctor not found - FA Hospital';
+            main.innerHTML = '<section class="fd-empty"><strong>We could not find that doctor</strong>' +
+                '<span class="muted">The profile may have moved. <a href="doctors.html">See all doctors</a>.</span></section>';
+            HMS.paint(main);
+            HMS.flow.on(function () { if (D.byId(id)) location.reload(); });     // the doctor list may still be loading
+            return;
+        }
+        document.title = d.name + ' - FA Hospital';
+
+        function render() {
+            d = D.byId(id) || d;
+            var free = d.onLeave ? [] : D.nextFree(d, 40);
+            var byDay = {};
+            free.forEach(function (s) { (byDay[s.date] = byDay[s.date] || []).push(s.time); });
+            var days = Object.keys(byDay).slice(0, 3);
+            var book = d.onLeave
+                ? '<span class="btn-main" style="opacity:.45;pointer-events:none">Not taking bookings</span>'
+                : '<a class="btn-main" href="appointments.html?doctor=' + encodeURIComponent(d.name) + '"><i data-i="calendar2-check-fill"></i> Book an appointment</a>';
+
+            main.innerHTML =
+              '<section class="dd-hero">' +
+                '<span class="dphoto">' + (d.photo ? '<img src="' + esc(d.photo) + '" alt="Photo of ' + esc(d.name) + '">' : D.avatar(d, true)) + '</span>' +
+                '<div class="dd-info">' +
+                  '<span class="chip ' + (d.onLeave ? 'warn' : 'ok') + '">' + (d.onLeave ? 'On leave' : 'Taking new patients') + '</span>' +
+                  '<h1>' + esc(d.name) + '</h1>' +
+                  '<p class="dd-spec">' + esc(d.specialty) + ' · ' + esc(d.title) + '</p>' +
+                  D.rate(d) +
+                  '<p class="dd-bio">' + esc(d.bio) + '</p>' +
+                  '<div class="dd-cta">' + book + '<a class="btn-quiet" href="doctors.html">Compare other doctors</a></div>' +
+                '</div>' +
+              '</section>' +
+
+              '<div class="dd-grid">' +
+                '<div class="dr-col">' +
+                  '<section class="card"><div class="card-h"><h2>About ' + esc('Dr. ' + d.name.split(' ').slice(-1)[0]) + '</h2></div>' +
+                    '<dl class="dd-facts">' +
+                      '<div><dt>Qualifications</dt><dd>' + esc(d.qualifications) + '</dd></div>' +
+                      '<div><dt>Experience</dt><dd>' + (d.years ? d.years + ' years' : 'Not listed') + '</dd></div>' +
+                      '<div><dt>Languages</dt><dd>' + esc(d.languages.join(', ')) + '</dd></div>' +
+                      '<div><dt>Consulting room</dt><dd>' + esc(d.room) + '</dd></div>' +
+                      '<div><dt>Sees patients</dt><dd>' + D.workingDays(d) + '</dd></div>' +
+                      '<div><dt>Hospital</dt><dd>FA Hospital, outpatient clinic</dd></div>' +
+                    '</dl>' +
+                  '</section>' +
+                  '<section class="card"><div class="card-h"><h2>Areas of care</h2></div>' +
+                    '<div class="care-chips">' + d.care.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
+                  '</section>' +
+                '</div>' +
+
+                '<div class="dr-col">' +
+                  '<section class="card"><div class="card-h"><h2>Next free times</h2></div>' +
+                    (d.onLeave ? '<p class="muted">' + esc(d.name) + ' is on leave. Choose another doctor from <a href="doctors.html">the list</a>.</p>' :
+                     days.length ? '<div class="times">' + days.map(function (day) {
+                        return '<div><div class="day">' + D.dayLabel(day) + '</div><div class="row">' + byDay[day].slice(0, 6).map(function (t) {
+                            return '<a class="slot" href="appointments.html?doctor=' + encodeURIComponent(d.name) + '&date=' + day + '&time=' + t + '">' + t + '</a>';
+                        }).join('') + '</div></div>';
+                     }).join('') + '</div><p class="hint" style="margin-top:12px">Choose a time to book it. You can still change it on the next page.</p>'
+                     : '<p class="muted">No free times in the next month.</p>') +
+                  '</section>' +
+                '</div>' +
+              '</div>';
+            HMS.paint(main);
+        }
+        render();
+        HMS.flow.on(render);
+    })();
+</script>
+</body>
+</html>

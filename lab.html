@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Laboratory - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/notify.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Doctor Lab">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+    </header>
+
+    <h1 class="page-title">Laboratory</h1>
+
+    <div class="note ok" id="msg" role="status" hidden><span id="msgText"></span></div>
+
+    <!-- Doctors only: ask for a test -->
+    <section class="card" id="reqCard" hidden style="padding:16px;margin-bottom:16px">
+        <h2 style="font-size:1.1rem">Request a test</h2>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="pSel">Patient</label>
+                <select class="form-select" id="pSel"></select>
+                <div class="muted" id="pErr" style="color:#a8352b" role="alert"></div>
+            </div>
+            <div class="col-md-5">
+                <label for="tSel">Test</label>
+                <select class="form-select" id="tSel"></select>
+                <div class="muted" id="tErr" style="color:#a8352b" role="alert"></div>
+            </div>
+            <div class="col-md-2">
+                <button class="btn-main" id="reqBtn" type="button">Request</button>
+            </div>
+        </div>
+    </section>
+
+    <div class="labs" id="labs"></div>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/notify.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;
+        var F = HMS.flow, $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+
+        var isDoctor = u.role === 'Doctor', isLab = u.role === 'Lab';
+        var NAMES = ['Requested', 'Sample collected', 'In analysis', 'Result ready'];
+        var BUTTONS = [['collect', 'Collect sample'], ['start', 'Start analysis'], ['result', 'Enter result']];
+        var openId = null;                    // the request whose result form is open
+        var draft = { text: '', abn: false, val: '' };
+        $('reqCard').hidden = !isDoctor;
+
+        function rangeText(g) {
+            var u = g.unit ? ' ' + g.unit : '';
+            if (g.low != null && g.high != null) return g.low + '\u2013' + g.high + u;
+            if (g.high != null) return 'up to ' + g.high + u;
+            if (g.low != null) return 'at least ' + g.low + u;
+            return '';
+        }
+        function flagChip(r) {                // the flag the server set; old results without a flag keep the old chips
+            if (r.flag) return '<span class="chip ' + (r.flag === 'Normal' ? 'ok' : 'bad') + '">' + esc(r.flag) + '</span>';
+            return r.abnormal ? '<span class="chip bad">Abnormal result</span>' : '<span class="chip ok">Result ready</span>';
+        }
+        function inputs(r) {                  // a test with a reference range: a number box; otherwise the old text and tick
+            if (r.range) {
+                return '<label for="rVal">Measured value (' + esc(r.range.unit) + ')</label>' +
+                       '<input class="form-control" id="rVal" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="' + esc(draft.val) + '">' +
+                       '<div class="sub">Reference for this patient: ' + esc(rangeText({ low: r.range.low, high: r.range.high, unit: r.range.unit })) + '. The system sets the flag.</div>' +
+                       '<div id="vErr" style="color:#a8352b" role="alert"></div>' +
+                       '<label for="rText">Note (optional)</label>' +
+                       '<textarea class="form-control" id="rText" rows="2" maxlength="2000">' + esc(draft.text) + '</textarea>' +
+                       '<div id="rErr" style="color:#a8352b" role="alert"></div>';
+            }
+            return '<label for="rText">Result</label><textarea class="form-control" id="rText" rows="3" maxlength="2000">' + esc(draft.text) + '</textarea>' +
+                   '<div id="rErr" style="color:#a8352b" role="alert"></div>' +
+                   '<label><input type="checkbox" id="rAbn"' + (draft.abn ? ' checked' : '') + '> Abnormal result</label> ';
+        }
+        function readDraft() {
+            draft = { text: $('rText').value, abn: $('rAbn') ? $('rAbn').checked : false, val: $('rVal') ? $('rVal').value : '' };
+            return { result: draft.text, abnormal: draft.abn, value: draft.val.trim() === '' ? null : draft.val.trim() };
+        }
+        function saved(res, btn) {
+            if (res.ok) {
+                openId = null;
+                var row = F.labs.load().filter(function (x) { return x.id === Number(btn.getAttribute('data-save')); })[0];
+                say(row && row.abnormal ? 'The abnormal result was saved. The doctor can see it now.' : 'The result was saved.');
+                render();
+            } else {
+                btn.disabled = false;
+                if ($('rErr')) $('rErr').textContent = (res.errors && res.errors.result) || '';
+                if ($('vErr')) $('vErr').textContent = (res.errors && res.errors.value) || '';
+            }
+        }
+
+        function fillForm() {
+            if (!isDoctor || document.activeElement === $('pSel') || document.activeElement === $('tSel')) return;
+            var keepP = $('pSel').value, keepT = $('tSel').value;
+            var cur = F.current && F.current();
+            var list = F.patients.load().filter(function (p) { return p.status !== 'Inactive'; });
+            $('pSel').innerHTML = '<option value="">Choose a patient</option>' + list.map(function (p) {
+                return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' (' + esc(p.id) + ')</option>';
+            }).join('');
+            $('tSel').innerHTML = '<option value="">Choose a test</option>' + F.labTests().map(function (t) {
+                return '<option value="' + t.id + '">' + esc(t.name) + ' (' + F.money(t.price) + ')</option>';
+            }).join('');
+            $('pSel').value = keepP || (cur && cur.pid) || '';
+            $('tSel').value = keepT;
+        }
+
+        function render() {
+            if (openId && document.activeElement && (document.activeElement.id === 'rText' || document.activeElement.id === 'rVal')) return;   // do not disturb typing
+            fillForm();
+            var html = '';
+            F.labs.load().forEach(function (r) {
+                var seg = '';
+                for (var s = 1; s <= 4; s++) seg += '<span' + (s <= r.stage ? ' class="on"' : '') + '></span>';
+                var foot;
+                if (r.stage < 4) {
+                    foot = '<span class="stage-name">' + NAMES[r.stage - 1] + '</span>';
+                    if (isLab && r.stage < 3) foot += '<button class="btn-quiet btn-small" type="button" data-step="' + BUTTONS[r.stage - 1][0] + '" data-id="' + r.id + '">' + BUTTONS[r.stage - 1][1] + '</button>';
+                    if (isLab && r.stage === 3 && openId !== r.id) foot += '<button class="btn-quiet btn-small" type="button" data-open="' + r.id + '">Enter result</button>';
+                } else {
+                    foot = flagChip(r) +
+                           '<a class="btn-quiet btn-small" href="/api/labs/' + encodeURIComponent(r.id) + '/pdf?download=1" download><i data-i="file-earmark-pdf-fill"></i> Download PDF</a>';
+                }
+                var extra = '';
+                if (r.stage === 4 && r.result) extra = '<p class="sub" style="white-space:pre-wrap">' + esc(r.result) + '</p>';
+                if (isLab && r.stage === 3 && openId === r.id) {
+                    extra = '<div>' + inputs(r) +
+                            '<button class="btn-main btn-small" type="button" data-save="' + r.id + '">Save result</button> ' +
+                            '<button class="btn-quiet btn-small" type="button" data-cancel="1">Cancel</button></div>';
+                }
+                html += '<article class="lab"><h2>' + esc(r.test) + '</h2><p class="sub">' + esc(r.who) + ' · ' + esc(r.pid) +
+                        (isLab || u.role === 'Admin' ? ' · requested by ' + esc(r.doctor) : '') + '</p>' +
+                        '<div class="stage" role="img" aria-label="' + NAMES[r.stage - 1] + '">' + seg + '</div>' + extra +
+                        '<div class="foot">' + foot + '</div></article>';
+            });
+            $('labs').innerHTML = html || '<p class="sub">No test requests.</p>';
+            HMS.paint(document.body);
+        }
+
+        $('reqBtn').addEventListener('click', function () {
+            $('pErr').textContent = $('pSel').value ? '' : 'Choose a patient.';
+            $('tErr').textContent = $('tSel').value ? '' : 'Choose a test.';
+            if (!$('pSel').value || !$('tSel').value) return;
+            var btn = this; btn.disabled = true;
+            F.requestTest(Number($('tSel').value), $('pSel').value).then(function (res) {
+                btn.disabled = false;
+                if (res.ok) { say('The test was requested.'); $('tSel').value = ''; render(); }
+                else if (res.errors) { $('pErr').textContent = res.errors.patientId || ''; $('tErr').textContent = res.errors.testId || ''; }
+            });
+        });
+
+        $('labs').addEventListener('click', function (e) {
+            var b = e.target.closest('button');
+            if (!b) return;
+            if (b.hasAttribute('data-step')) {
+                b.disabled = true;
+                F.labStep(b.getAttribute('data-id'), b.getAttribute('data-step')).then(function (res) { if (res.ok) say('Saved.'); render(); });
+            } else if (b.hasAttribute('data-open')) {
+                openId = Number(b.getAttribute('data-open')); draft = { text: '', abn: false, val: '' }; render();
+                var t = $('rText'); if (t) t.focus();
+            } else if (b.hasAttribute('data-cancel')) {
+                openId = null; render();
+            } else if (b.hasAttribute('data-save')) {
+                var body = readDraft();
+                b.disabled = true;
+                F.labStep(b.getAttribute('data-save'), 'result', body).then(function (res) { saved(res, b); });
+            }
+        });
+
+        F.on(render);
+        render();
+        F.ready(function () { F.pullLabs(true); });
+    })();
+</script>
+</body>
+</html>

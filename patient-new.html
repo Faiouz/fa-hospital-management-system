@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New patient - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Receptionist">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell narrow">
+
+    <header class="topbar">
+        <a class="back" href="patients.html"><i data-i="arrow-left"></i> Patients</a>
+    </header>
+
+    <h1 class="page-title">New patient</h1>
+
+    <div class="note ok" id="ok" hidden>
+        <i data-i="check-circle-fill"></i>
+        <div>
+            <span id="okText"></span>
+            <div class="links"><a class="btn-main btn-small" id="editLink" href="patients.html">Add more details</a> <a class="btn-quiet btn-small" href="patients.html">Back to patients</a></div>
+        </div>
+    </div>
+
+    <form class="panel" id="f" novalidate>
+
+        <div class="note warn" id="dup" hidden>
+            <i data-i="exclamation-triangle-fill"></i>
+            <div>
+                A patient named Amara Osei, born 12 April 1992, is already registered (PT-2026-0001).
+                <div class="links">
+                    <a class="btn-quiet btn-small" href="patients.html">Use existing record</a>
+                    <button class="btn-quiet btn-small" type="button" id="anyway">Register anyway</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="name">Full name</label>
+            <div class="pill"><input id="name" type="text" placeholder="Amara Osei" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="dob">Date of birth</label>
+            <div class="pill"><input id="dob" type="date"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field" id="guardianField" hidden>
+            <label for="guardian">Parent or guardian name</label>
+            <div class="pill"><input id="guardian" type="text" placeholder="Name of the adult registering this patient" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="phone">Phone number</label>
+            <div class="pill"><input id="phone" type="tel" placeholder="07700 900123" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="emName">Emergency contact name</label>
+            <div class="pill"><input id="emName" type="text" placeholder="Kofi Osei" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="emPhone">Emergency contact phone</label>
+            <div class="pill"><input id="emPhone" type="tel" placeholder="07700 900456" autocomplete="off"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="actions">
+            <a class="btn-quiet" href="patients.html">Cancel</a>
+            <button class="btn-main" type="submit">Register patient</button>
+        </div>
+    </form>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var f = $('f'), name = $('name'), dob = $('dob'), phone = $('phone');
+        var emName = $('emName'), emPhone = $('emPhone'), guardian = $('guardian');
+        var guardianField = $('guardianField'), dup = $('dup'), ok = $('ok');
+        var ignoreDup = false;
+
+        dob.max = HMS.today();
+
+        var checks = {
+            name: function () { return HMS.rules.fullName(name.value, 'Full name'); },
+            dob: function () { return HMS.rules.dob(dob.value, dob); },
+            guardian: function () { return guardianField.hidden ? '' : HMS.rules.fullName(guardian.value, 'Parent or guardian name'); },
+            phone: function () { return HMS.rules.phone(phone.value, 'Phone number'); },
+            emName: function () { return HMS.rules.name(emName.value, 'Emergency contact name'); },
+            emPhone: function () {
+                var e = HMS.rules.phone(emPhone.value, 'Emergency contact phone');
+                if (e) return e;
+                if (HMS.digits(emPhone.value) === HMS.digits(phone.value)) return 'The emergency contact needs a different number from the patient.';
+                return '';
+            }
+        };
+        Object.keys(checks).forEach(function (k) { HMS.watch($(k), checks[k]); });
+
+        /* A patient under 18 is registered by a parent or guardian, so ask for their name. */
+        function syncGuardian() {
+            var valid = dob.value && !HMS.rules.dob(dob.value, dob);
+            var minor = valid && HMS.age(dob.value) < 18;
+            guardianField.hidden = !minor;
+            if (!minor) { guardian.value = ''; HMS.showError(guardian, ''); }
+        }
+        dob.addEventListener('change', syncGuardian);
+        dob.addEventListener('input', syncGuardian);
+
+        phone.addEventListener('input', function () {
+            if (emPhone.value) HMS.showError(emPhone, checks.emPhone());
+        });
+
+        f.addEventListener('submit', function (e) {
+            e.preventDefault();
+            ok.hidden = true;
+            var first = null;
+            Object.keys(checks).forEach(function (k) {
+                var el = $(k);
+                if (!HMS.showError(el, checks[k]()) && !first) first = el;
+            });
+            if (first) { dup.hidden = true; first.focus(); return; }
+
+            var who = name.value.trim().replace(/\s+/g, ' ');
+            var btn = f.querySelector('[type=submit]');
+            if (btn) btn.disabled = true;
+
+            // The server checks the details again, looks for a patient with the same name and date of birth, and creates the ID.
+            HMS.flow.createPatient({ name: who, phone: phone.value.trim(), dob: dob.value, guardian: guardian.value.trim(),
+                                     emName: emName.value.trim().replace(/\s+/g, ' '), emPhone: emPhone.value.trim() }, ignoreDup).then(function (res) {
+                if (btn) btn.disabled = false;
+                if (res.duplicate) { dup.hidden = false; dup.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+                if (!res.ok) {
+                    var shown = false;
+                    Object.keys(res.errors || {}).forEach(function (k) { if ($(k)) { HMS.showError($(k), res.errors[k]); shown = true; } });
+                    if (!shown) HMS.flow.notify(res.error);
+                    return;
+                }
+                var id = res.patient.id;
+                $('okText').textContent = who + ' was registered with ID ' + id + '. You can add the address, allergies and other details now or later.';
+                $('editLink').href = 'patient-edit.html?id=' + id;
+                ok.hidden = false;
+                f.reset();
+                ignoreDup = false;
+                dup.hidden = true;
+                guardianField.hidden = true;
+                Object.keys(checks).forEach(function (k) { HMS.showError($(k), ''); });
+                ok.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            });
+        });
+
+        $('anyway').addEventListener('click', function () {
+            ignoreDup = true;
+            if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true }));
+        });
+    })();
+</script>
+</body>
+</html>

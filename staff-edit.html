@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit staff - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/edit.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell ed-shell">
+
+    <header class="topbar">
+        <a class="back" href="staff.html"><i data-i="arrow-left"></i> Staff</a>
+    </header>
+
+    <div id="missing" hidden>
+        <div class="ed-card" style="text-align:center;padding:44px 20px">
+            <h2 style="font-family:var(--serif);font-size:1.5rem">We could not find that staff member</h2>
+            <p class="lead">The record may have been removed. <a href="staff.html">Back to staff</a>.</p>
+        </div>
+    </div>
+
+    <div id="page" hidden>
+        <div class="ed-head"><h1 class="page-title">Edit staff member</h1></div>
+
+        <div class="note ok" id="ok" role="status" hidden>
+            <i data-i="check-circle-fill"></i>
+            <div><span id="okText"></span>
+                <div class="links"><a class="btn-quiet btn-small" href="staff.html">Back to staff</a></div>
+            </div>
+        </div>
+
+        <div class="ed-grid">
+
+            <aside class="ed-side" aria-label="Staff summary">
+                <section class="ed-card ed-who">
+                    <div class="ed-av" id="av">AL</div>
+                    <h2 id="sName">Staff</h2>
+                    <p class="sub" id="sId"></p>
+                    <span class="chip ok" id="sStatus">Active</span>
+                    <dl>
+                        <div><dt>Role</dt><dd id="sRole">-</dd></div>
+                        <div><dt>Department</dt><dd id="sDept">-</dd></div>
+                        <div><dt>Last updated</dt><dd id="sUpd">Not yet</dd></div>
+                    </dl>
+                </section>
+
+                <section class="ed-card" aria-labelledby="cH">
+                    <h2 id="cH">Record completeness</h2>
+                    <div class="ring-row">
+                        <div class="ring" id="ring" style="--p:0"><b id="pct">0%</b></div>
+                        <div class="t"><strong id="cTitle"></strong><span id="cSub"></span></div>
+                    </div>
+                    <ul class="miss" id="miss"></ul>
+                    <p class="all-set" id="allSet" hidden><i data-i="check-circle-fill"></i> Nothing missing. Well done.</p>
+                </section>
+            </aside>
+
+            <div class="ed-main">
+                <form id="f" novalidate>
+
+                    <section class="ed-card" aria-labelledby="h1">
+                        <h2 id="h1">Details</h2>
+                        <p class="lead">Name, role and where they work.</p>
+
+                        <div class="field">
+                            <label for="name">Full name</label>
+                            <div class="pill"><input id="name" type="text" autocomplete="off"></div>
+                            <div class="field-error"></div>
+                            
+                        </div>
+                        <div class="cols2">
+                            <div class="field">
+                                <label for="role">Role</label>
+                                <div class="pill">
+                                    <select id="role">
+                                        <option>Doctor</option><option>Pharmacist</option><option>Lab technician</option>
+                                        <option>Receptionist</option><option>Billing staff</option><option>Administrator</option>
+                                    </select>
+                                </div>
+                                <div class="field-error"></div>
+                                <p class="fhint" id="roleHint" hidden></p>
+                            </div>
+                            <div class="field">
+                                <label for="dept">Department</label>
+                                <div class="pill"><select id="dept"></select></div>
+                                <div class="field-error"></div>
+                            </div>
+                        </div>
+                        <div class="field" id="specialtyField" style="margin-bottom:0" hidden>
+                            <label for="specialty">Specialty</label>
+                            <div class="pill"><input id="specialty" type="text" placeholder="Cardiology" autocomplete="off"></div>
+                            <div class="field-error"></div>
+                        </div>
+                        <div class="cols2" id="roomField" hidden>
+                            <div class="field" style="margin:18px 0 0">
+                                <label for="room">Room</label>
+                                <div class="pill"><input id="room" type="text" maxlength="20" placeholder="Room 2" autocomplete="off"></div>
+                                <div class="field-error"></div>
+                            </div>
+                            <div class="field" style="margin:18px 0 0">
+                                <label for="years">Years of experience</label>
+                                <div class="pill"><input id="years" type="text" inputmode="numeric" placeholder="10" autocomplete="off"></div>
+                                <div class="field-error"></div>
+                            </div>
+                        </div>
+                        <div class="field" id="licenceField" style="margin:18px 0 0" hidden>
+                            <label for="licence">Licence number</label>
+                            <div class="pill"><input id="licence" type="text" placeholder="GMC1234567" autocomplete="off"></div>
+                            <div class="field-error"></div>
+                        </div>
+                        <div class="field" id="counterField" style="margin:18px 0 0" hidden>
+                            <label for="counter">Pharmacy counter</label>
+                            <div class="pill">
+                                <select id="counter"><option value="">Not assigned</option><option>Counter 1</option><option>Counter 2</option><option>Counter 3</option></select>
+                            </div>
+                            <div class="field-error"></div>
+                        </div>
+                        <div class="field" id="sectionField" style="margin:18px 0 0" hidden>
+                            <label for="section">Lab section</label>
+                            <div class="pill">
+                                <select id="section"><option value="">Not assigned</option><option>Blood tests</option><option>Imaging</option><option>Microbiology</option></select>
+                            </div>
+                            <div class="field-error"></div>
+                        </div>
+                    </section>
+
+                    <section class="ed-card" aria-labelledby="h2" style="margin-top:20px">
+                        <h2 id="h2">Contact</h2>
+                        <p class="lead">How the team reaches them.</p>
+                        <div class="cols2">
+                            <div class="field" style="margin-bottom:0">
+                                <label for="phone">Phone number</label>
+                                <div class="pill"><input id="phone" type="tel" autocomplete="off"></div>
+                                <div class="field-error"></div>
+                            </div>
+                            <div class="field" style="margin-bottom:0">
+                                <label for="email">Email</label>
+                                <div class="pill"><input id="email" type="email" placeholder="name@fahospital.example" autocomplete="off"></div>
+                                <div class="field-error"></div>
+                                <p class="fhint">This is their login.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="ed-card" id="statusCard" aria-labelledby="h3" style="margin-top:20px">
+                        <h2 id="h3">Account status</h2>
+                        <p class="lead">Inactive staff cannot log in. Their records stay. Staff are never deleted, because their visits and invoices belong to them.</p>
+                        <div class="field" style="margin-bottom:0">
+                            <label for="status">Status</label>
+                            <div class="pill"><select id="status"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+                            <div class="field-error"></div>
+                            <p class="fhint" id="statusHint" hidden>You cannot deactivate your own account.</p>
+                        </div>
+                    </section>
+                </form>
+
+                <section class="ed-card" id="schedCard" aria-labelledby="h4" style="margin-top:20px" hidden>
+                    <h2 id="h4">Working days and hours</h2>
+                    <p class="lead">Patients can only book inside these hours, in 30-minute visits.</p>
+                    <div id="sched"></div>
+                    <div class="field-error" id="schedErr" role="alert"></div>
+                    <p class="fhint" id="schedMsg" role="status" hidden></p>
+                    <div class="actions"><button class="btn-main btn-small" id="schedSave" type="button">Save working hours</button></div>
+                </section>
+
+                <section class="ed-card" id="leaveCard" aria-labelledby="h5" style="margin-top:20px" hidden>
+                    <h2 id="h5">Leave</h2>
+                    <p class="lead" id="leaveLead">The doctor cannot be booked on these days. A leave cannot be added while visits are booked in it.</p>
+                    <ul class="hist" id="leaveList"></ul>
+                    <div class="cols2">
+                        <div class="field"><label for="lFrom">First day</label><div class="pill"><input id="lFrom" type="date"></div><div class="field-error"></div></div>
+                        <div class="field"><label for="lTo">Last day</label><div class="pill"><input id="lTo" type="date"></div><div class="field-error"></div></div>
+                    </div>
+                    <div class="field"><label for="lWhy">Reason (optional)</label><div class="pill"><input id="lWhy" type="text" maxlength="120" autocomplete="off"></div><div class="field-error"></div></div>
+                    <p class="fhint" id="leaveMsg" role="status" hidden></p>
+                    <div class="actions"><button class="btn-main btn-small" id="leaveAdd" type="button">Add leave</button></div>
+                </section>
+
+                <section class="ed-card" id="pwCard" aria-labelledby="h7" style="margin-top:20px" hidden>
+                    <h2 id="h7">Password</h2>
+                    <p class="lead">Set a new temporary password, for example when they forgot theirs. Tell it to them in person.</p>
+                    <div class="field"><label for="pw">New password</label><div class="pill"><input id="pw" type="text" autocomplete="off" placeholder="At least 8 characters, a letter and a number"></div><div class="field-error"></div></div>
+                    <p class="fhint" id="pwMsg" role="status" hidden></p>
+                    <div class="actions"><button class="btn-quiet btn-small" id="pwSave" type="button">Set new password</button></div>
+                </section>
+
+                <section class="ed-card" aria-labelledby="h6" style="margin-top:20px">
+                    <h2 id="h6">Change history</h2>
+                    <p class="lead">Every saved change, with who made it.</p>
+                    <ul class="hist" id="hist"></ul>
+                </section>
+
+                <div class="savebar" id="bar" role="region" aria-label="Unsaved changes" hidden>
+                    <span class="txt" id="barText">0 unsaved changes</span>
+                    <span class="btns">
+                        <button class="btn-quiet" type="button" id="discard">Discard</button>
+                        <button class="btn-main" type="button" id="review">Review and save</button>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog class="ed-dlg" id="dlg" aria-labelledby="dlgH">
+    <h2 id="dlgH">Check your changes</h2>
+    <p>Please check these before they are saved.</p>
+    <ul class="diff" id="diff"></ul>
+    <div class="actions">
+        <button class="btn-quiet" type="button" id="dlgBack">Go back</button>
+        <button class="btn-main" type="button" id="dlgOk">Save changes</button>
+    </div>
+</dialog>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script src="static/editor.js"></script>
+<script>
+    (function () {
+        var me = Auth.user(), F = HMS.flow;
+        var id = new URLSearchParams(location.search).get('id');
+        var rec;
+        var $ = function (k) { return document.getElementById(k); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+    function init() {
+        rec = F.staff.load().filter(function (m) { return m.id === id; })[0];
+        if (!rec) { $('missing').hidden = false; HMS.paint(document.body); return; }
+        $('page').hidden = false;
+
+        var isMe = !!(me && rec.email && String(me.email).toLowerCase() === rec.email.toLowerCase());
+        var hasLogin = false, lockName = false;
+        var originalRole = rec.role;
+
+        var el = {};
+        ['name', 'role', 'dept', 'specialty', 'room', 'years', 'licence', 'counter', 'section', 'phone', 'email', 'status'].forEach(function (k) { el[k] = $(k); });
+        $('dept').innerHTML = '<option value="">Not assigned</option>' + F.departments().map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('');
+        function bare(n) { return String(n || '').replace(/^Dr\.?\s+/i, ''); }
+
+        function fill(r) {
+            el.name.value = bare(r.name); el.role.value = r.role; el.dept.value = r.dept || '';
+            el.specialty.value = r.specialty || ''; el.room.value = r.room || ''; el.years.value = r.years === null || r.years === undefined ? '' : r.years; el.licence.value = r.licence || ''; el.counter.value = r.counter || ''; el.section.value = r.section || '';
+            el.phone.value = r.phone || ''; el.email.value = r.email || ''; el.status.value = r.on ? 'Active' : 'Inactive';
+            syncRole();
+        }
+        function syncRole() {
+            var r = el.role.value;
+            $('specialtyField').hidden = r !== 'Doctor'; $('roomField').hidden = r !== 'Doctor';
+            $('licenceField').hidden = !(r === 'Doctor' || r === 'Pharmacist');
+            $('counterField').hidden = r !== 'Pharmacist';
+            $('sectionField').hidden = r !== 'Lab technician';
+            var rh = $('roleHint');
+            rh.hidden = false;
+            rh.textContent = 'The role cannot be changed here. For a different role, add a new account. Their ID is ' + rec.id + '.';
+        }
+        el.role.addEventListener('change', syncRole);
+
+        el.name.disabled = lockName;
+        el.role.disabled = true; el.status.disabled = isMe; $('statusHint').hidden = !isMe;
+        el.email.readOnly = hasLogin;
+
+        function simple(k, label) { return { key: k, label: label, el: el[k], read: function () { return el[k].value.trim().replace(/[ \t]+/g, ' '); }, write: function (v) { el[k].value = v; syncRole(); } }; }
+        var fields = [simple('name', 'Full name'), simple('role', 'Role'), simple('dept', 'Department'), simple('specialty', 'Specialty'), simple('room', 'Room'), simple('years', 'Years of experience'), simple('licence', 'Licence number'),
+                      simple('counter', 'Pharmacy counter'), simple('section', 'Lab section'), simple('phone', 'Phone number'), simple('email', 'Email'), simple('status', 'Account status')];
+
+        function vis(k) { return !el[k].closest('.field').hidden; }
+        var checks = {
+            name: function () { return lockName ? '' : HMS.rules.fullName(el.name.value, 'Full name'); },
+            phone: function () { return el.phone.value.trim() ? HMS.rules.phone(el.phone.value, 'Phone number') : ''; },
+            email: function () { var v = el.email.value.trim(); return !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Enter a full email address, like name@example.com.'; },
+            specialty: function () { return !vis('specialty') ? '' : (el.specialty.value.trim() ? HMS.rules.name(el.specialty.value, 'Specialty') : 'Specialty is required for a doctor.'); },
+            years: function () { var v = el.years.value.trim(); return !vis('years') || !v || (/^\d+$/.test(v) && Number(v) <= 70) ? '' : 'Use a whole number from 0 to 70.'; },
+            licence: function () {
+                var v = el.licence.value.trim();
+                return vis('licence') && v && !/^[A-Za-z0-9-]{5,}$/.test(v) ? 'Use letters and numbers only, at least 5 characters.' : '';
+            }
+        };
+        Object.keys(checks).forEach(function (k) { HMS.watch(el[k], checks[k]); });
+
+        function validate() {
+            var first = null;
+            Object.keys(checks).forEach(function (k) { if (!HMS.showError(el[k], checks[k]()) && !first) first = el[k]; });
+            if (first) { first.focus(); first.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
+            return true;
+        }
+
+        /* ---- Summary ---- */
+        function current() {
+            var r = { role: el.role.value };
+            ['email', 'phone', 'dept', 'specialty', 'licence', 'counter', 'section'].forEach(function (k) { r[k] = el[k].value.trim(); });
+            return r;
+        }
+        function paint() {
+            var cur = current(), miss = F.staffMissing(cur);
+            var total = F.staffMissing({ role: cur.role }).length, done = total - miss.length, pct = total ? Math.round(done / total * 100) : 100;
+            $('ring').style.setProperty('--p', pct); $('pct').textContent = pct + '%';
+            $('cTitle').textContent = miss.length ? miss.length + (miss.length === 1 ? ' detail missing' : ' details missing') : 'Complete';
+            $('cSub').textContent = done + ' of ' + total + ' filled in';
+            $('miss').innerHTML = miss.map(function (m) { return '<li><button type="button" data-go="' + m.key + '">' + esc(m.label) + '</button></li>'; }).join('');
+            $('allSet').hidden = miss.length > 0; HMS.paint($('allSet'));
+            var nm = bare(lockName ? rec.name : el.name.value) || bare(rec.name);
+            $('sName').textContent = (cur.role === 'Doctor' ? 'Dr. ' : '') + nm;
+            var w = nm.split(/\s+/); $('av').textContent = ((w[0] || '')[0] + ((w[1] || '')[0] || '')).toUpperCase();
+            var on = el.status.value === 'Active';
+            $('sStatus').textContent = on ? 'Active' : 'Inactive'; $('sStatus').className = 'chip ' + (on ? 'ok' : 'mute');
+            $('sRole').textContent = cur.role; $('sDept').textContent = cur.dept || 'Not assigned';
+        }
+        $('miss').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-go]'); if (!b) return;
+            var t = el[b.getAttribute('data-go')];
+            t.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { t.focus(); }, 250);
+        });
+        function history() {
+            var log = rec.log || [];
+            $('hist').innerHTML = log.length ? log.slice(0, 8).map(function (h) {
+                return '<li><div class="by">' + esc(h.by) + '</div><div class="at">' + HMS.when(h.at) + '</div><ul>' +
+                    h.changes.map(function (c) { return '<li>' + esc(c.label) + ': ' + (c.from === '' ? '<em>empty</em>' : esc(c.from)) + ' &rarr; ' + (c.to === '' ? '<em>empty</em>' : esc(c.to)) + '</li>'; }).join('') + '</ul></li>';
+            }).join('') : '<li><p class="none">No changes recorded yet.</p></li>';
+            $('sId').textContent = rec.id; $('sUpd').textContent = rec.updatedAt ? HMS.when(rec.updatedAt) : 'Not yet';
+            document.title = 'Edit ' + rec.name + ' - FA Hospital';
+        }
+
+        fill(rec);
+        var ed = HMS.editor({
+            form: $('f'), fields: fields, bar: $('bar'), barText: $('barText'), discard: $('discard'), review: $('review'),
+            dialog: $('dlg'), list: $('diff'), back: $('dlgBack'), confirm: $('dlgOk'),
+            validate: validate,
+            clearError: function (f) { if (f.el.closest('.field') && f.el.closest('.field').querySelector('.field-error')) HMS.showError(f.el, ''); },
+            onChange: paint,
+            commit: function (changes) {
+                var typed = {};
+                fields.forEach(function (f) { typed[f.key] = f.read(); });
+                F.saveStaff(rec.id, {
+                    name: el.name.value, email: el.email.value, phone: el.phone.value, dept: el.dept.value, licence: el.licence.value,
+                    specialty: el.specialty.value, room: el.room.value, years: el.years.value, counter: el.counter.value, section: el.section.value,
+                    status: el.status.value
+                }).then(function (res) {
+                    rec = F.staff.load().filter(function (m) { return m.id === id; })[0] || rec;
+                    fill(rec); ed.snap();
+                    if (res.ok) {
+                        ed.refresh(); history(); paint(); extras(true);
+                        $('okText').textContent = res.changed ? 'Saved. ' + res.changed + (res.changed === 1 ? ' change' : ' changes') + ' to ' + rec.name + ' ' + (res.changed === 1 ? 'was' : 'were') + ' recorded.' : 'Nothing had changed.';
+                        $('ok').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
+                    } else {
+                        fields.forEach(function (f) { f.write(typed[f.key]); });      // keep what the administrator typed
+                        ed.refresh(); paint();
+                        var shown = false;
+                        Object.keys(res.errors || {}).forEach(function (k) { if (el[k]) { HMS.showError(el[k], res.errors[k]); shown = true; } });
+                        $('okText').textContent = shown ? 'Not saved. Please correct the highlighted fields.' : 'Not saved. ' + res.error;
+                        $('ok').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+            }
+        });
+        history(); paint(); HMS.paint(document.body);
+
+        /* ---- Working hours, leave and password: each saves on its own ---- */
+        var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        var TIMES = []; for (var m = 6 * 60; m <= 22 * 60; m += 30) TIMES.push(('0' + Math.floor(m / 60)).slice(-2) + ':' + (m % 60 ? '30' : '00'));
+        var schedDirty = false;
+        function note(idv, text, bad) { var p = $(idv); p.hidden = !text; p.textContent = text || ''; p.style.color = bad ? '#a8352b' : ''; }
+        function opts(sel) { return TIMES.map(function (t) { return '<option' + (t === sel ? ' selected' : '') + '>' + t + '</option>'; }).join(''); }
+
+        function drawSched() {
+            var blocks = rec.schedule || [];
+            $('sched').innerHTML = DAYS.map(function (name, i) {
+                var day = i + 1, mine = blocks.filter(function (b) { return b.day === day; });
+                if (mine.length > 1) {
+                    return '<div class="line" data-day="' + day + '" data-keep="1"><span>' + name + '</span><span class="muted">' + mine.map(function (b) { return b.start + ' to ' + b.end; }).join(', ') + ' (split hours, kept as they are)</span></div>';
+                }
+                var b = mine[0];
+                return '<div class="line sched-row" data-day="' + day + '" style="display:flex;gap:10px;align-items:center;margin-bottom:6px">' +
+                       '<label style="min-width:130px"><input type="checkbox" class="s-on"' + (b ? ' checked' : '') + '> ' + name + '</label>' +
+                       '<select class="s-st" aria-label="' + name + ' start"' + (b ? '' : ' disabled') + '>' + opts(b ? b.start : '09:00') + '</select> to ' +
+                       '<select class="s-en" aria-label="' + name + ' end"' + (b ? '' : ' disabled') + '>' + opts(b ? b.end : '17:00') + '</select></div>';
+            }).join('');
+            schedDirty = false;
+        }
+        $('sched').addEventListener('change', function (e) {
+            var row = e.target.closest('.sched-row');
+            if (!row) return;
+            if (e.target.classList.contains('s-on')) { row.querySelector('.s-st').disabled = !e.target.checked; row.querySelector('.s-en').disabled = !e.target.checked; }
+            schedDirty = true; note('schedMsg', ''); $('schedErr').textContent = '';
+        });
+        $('schedSave').addEventListener('click', function () {
+            var blocks = [], bad = '';
+            Array.prototype.forEach.call($('sched').children, function (row) {
+                var day = Number(row.getAttribute('data-day'));
+                if (row.getAttribute('data-keep')) { (rec.schedule || []).filter(function (b) { return b.day === day; }).forEach(function (b) { blocks.push(b); }); return; }
+                if (!row.querySelector('.s-on').checked) return;
+                var s = row.querySelector('.s-st').value, e = row.querySelector('.s-en').value;
+                if (e <= s) bad = DAYS[day - 1] + ': the end must be after the start.';
+                blocks.push({ day: day, start: s, end: e });
+            });
+            if (bad) { $('schedErr').textContent = bad; return; }
+            $('schedErr').textContent = ''; this.disabled = true;
+            var btn = this;
+            F.setSchedule(rec.id, blocks).then(function (res) {
+                btn.disabled = false;
+                if (res.ok) { rec = F.staff.load().filter(function (m) { return m.id === id; })[0] || rec; drawSched(); note('schedMsg', res.message, !!res.outside); }
+                else $('schedErr').textContent = res.error;
+            });
+        });
+
+        function drawLeave() {
+            var lv = rec.leave || [];
+            $('leaveList').innerHTML = lv.length ? lv.map(function (l) {
+                return '<li><div class="by">' + HMS.niceDate(l.from) + (l.to !== l.from ? ' to ' + HMS.niceDate(l.to) : '') + '</div>' +
+                       '<div class="at">' + esc(l.reason || 'No reason given') + ' <button class="btn-quiet btn-small danger" type="button" data-rm="' + l.id + '">Remove</button></div></li>';
+            }).join('') : '<li><p class="none">No leave is planned.</p></li>';
+        }
+        $('leaveList').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-rm]'); if (!b) return;
+            b.disabled = true;
+            F.removeLeave(rec.id, b.getAttribute('data-rm')).then(function (res) { extras(true); note('leaveMsg', res.ok ? res.message : res.error, !res.ok); });
+        });
+        $('leaveAdd').addEventListener('click', function () {
+            var btn = this, from = $('lFrom').value, to = $('lTo').value || from;
+            if (!from) { note('leaveMsg', 'Choose the first day.', true); return; }
+            btn.disabled = true;
+            F.addLeave(rec.id, { from: from, to: to, reason: $('lWhy').value }).then(function (res) {
+                btn.disabled = false;
+                if (res.ok) { $('lFrom').value = ''; $('lTo').value = ''; $('lWhy').value = ''; extras(true); }
+                note('leaveMsg', res.ok ? res.message : ((res.errors && (res.errors.from || res.errors.to || res.errors.reason)) || res.error), !res.ok);
+            });
+        });
+        $('lFrom').min = $('lTo').min = HMS.today();
+
+        $('pwSave').addEventListener('click', function () {
+            var btn = this, v = $('pw').value;
+            if (v.length < 8 || !/[A-Za-z]/.test(v) || !/\d/.test(v)) { note('pwMsg', 'Use at least 8 characters, with a letter and a number.', true); return; }
+            btn.disabled = true;
+            F.setPassword(rec.id, v).then(function (res) { btn.disabled = false; if (res.ok) $('pw').value = ''; note('pwMsg', res.ok ? res.message : res.error, !res.ok); });
+        });
+
+        function extras(force) {
+            var doctor = rec.role === 'Doctor';
+            $('schedCard').hidden = !doctor; $('leaveCard').hidden = rec.role === 'Administrator'; $('pwCard').hidden = false;
+            $('leaveLead').textContent = doctor
+                ? 'The doctor cannot be booked on these days. A leave cannot be added while visits are booked in it.'
+                : 'Days when this staff member is away. Staff can also add their own leave from their desk.';
+            if (doctor && (force || !schedDirty)) drawSched();
+            drawLeave();
+        }
+        extras(true);
+        F.on(function () {
+            var fresh = F.staff.load().filter(function (m) { return m.id === id; })[0];
+            if (fresh) { rec = fresh; extras(false); history(); }
+        });
+    }
+        F.pullStaff(true).then(init);
+    })();
+</script>
+</body>
+</html>

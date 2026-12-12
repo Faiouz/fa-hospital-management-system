@@ -1,0 +1,15 @@
+/* Visitor home (visitor-desk.html). Builds on app.css, doctor.css and finance.css. */
+.vs-line { color: var(--muted); margin: 2px 0 0; }
+.vs-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #9aa5a0; margin-right: 8px; }
+.vs-open .vs-dot { background: #1fa24f; box-shadow: 0 0 0 4px rgba(31,162,79,.18); }
+.hours { list-style: none; margin: 0; padding: 0; }
+.hours li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 2px; border-top: 1px solid var(--line); }
+.hours li:first-child { border-top: 0; }
+.hours .k { color: var(--muted); }
+.hours .v { font-weight: 700; text-align: right; }
+.hours a.v { color: var(--accent-text); text-decoration: none; }
+.tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tips li { display: flex; gap: 12px; align-items: flex-start; background: var(--paper); border-radius: 22px; padding: 12px 16px; line-height: 1.35; }
+.tips .n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--sage); color: #fff; font-weight: 700; font-size: .85rem; display: grid; place-items: center; }
+.emerg { background: #fbeceb; color: #7d2820; border-radius: 22px; padding: 14px 18px; margin: 0; line-height: 1.4; }
+.emerg strong { display: block; font-family: var(--serif); font-size: 1.1rem; }

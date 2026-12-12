@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My profile - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Doctor">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="doctor.html"><i data-i="arrow-left"></i> Workspace</a>
+    </header>
+
+    <h1 class="page-title">My profile</h1>
+
+    <div class="split">
+
+        <aside class="panel who-card">
+            <div class="avatar" id="av">AL</div>
+            <h2 id="name"></h2>
+            <p id="spec"></p>
+            <span class="chip ok" id="availChip">Available</span>
+            <dl class="facts">
+                <div><dt>Staff ID</dt><dd id="sid"></dd></div>
+                <div><dt>Department</dt><dd id="dept"></dd></div>
+                <div><dt>Room</dt><dd id="room"></dd></div>
+                <div><dt>Account</dt><dd><span class="chip ok">Active</span></dd></div>
+            </dl>
+        </aside>
+
+        <div class="stack">
+
+            <div class="note ok" id="msg" role="status" hidden>
+                <i data-i="check-circle-fill"></i>
+                <span id="msgText"></span>
+            </div>
+
+            <section class="panel">
+                <h2 class="section-h">Contact</h2>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <div class="pill"><input id="email" type="email" readonly></div>
+                    <div class="hint">Your email is your login. Ask an administrator to change it.</div>
+                </div>
+                <div class="field">
+                    <label for="phone">Phone number</label>
+                    <div class="pill"><input id="phone" type="tel" readonly></div>
+                    <div class="hint">Your phone number is managed by an administrator.</div>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-h">My leave</h2>
+                <p class="hint">Patients cannot book you on these days. You cannot add leave while visits are booked in it: ask reception to move them first.</p>
+                <ul class="week" id="leaveList"></ul>
+                <div class="field"><label for="lFrom">First day</label><div class="pill"><input id="lFrom" type="date"></div></div>
+                <div class="field"><label for="lTo">Last day</label><div class="pill"><input id="lTo" type="date"></div></div>
+                <div class="field"><label for="lWhy">Reason <span class="muted">(optional)</span></label><div class="pill"><input id="lWhy" type="text" maxlength="120" autocomplete="off"></div></div>
+                <div class="field-error" id="leaveErr" role="alert"></div>
+                <div class="actions"><button class="btn-main" id="leaveAdd" type="button">Add leave</button></div>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-h">Professional details</h2>
+                <dl class="facts" style="border-top:0;margin-top:0;padding-top:0" id="pro"></dl>
+                <p class="hint" style="margin-top:12px">These details are managed by an administrator.</p>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-h">Weekly schedule</h2>
+                <ul class="week" id="week"></ul>
+            </section>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script src="static/editor.js"></script>
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var F = HMS.flow, me = Auth.user();
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        var todayIx = (new Date().getDay() + 6) % 7;
+
+        function render() {
+            var d = F.mine();
+            if (!d) return;
+            $('av').textContent = (d.first[0] + d.last[0]).toUpperCase();
+            $('name').textContent = d.name;
+            $('spec').textContent = d.specialty || '';
+            $('sid').textContent = d.id; $('dept').textContent = d.dept || 'Not assigned'; $('room').textContent = d.room || 'Not assigned';
+            $('email').value = d.email || ''; $('phone').value = d.phone || '';
+            $('availChip').textContent = d.leaveNow ? 'On leave' : 'Available';
+            $('availChip').className = 'chip ' + (d.leaveNow ? 'warn' : 'ok');
+            $('pro').innerHTML = [['Specialization', d.specialty], ['Licence number', d.licence], ['Department', d.dept], ['Role', d.role]].map(function (x) {
+                return '<div><dt>' + x[0] + '</dt><dd>' + esc(x[1] || 'Not set') + '</dd></div>';
+            }).join('');
+
+            /* Working week from doctor_schedule. Today is highlighted. */
+            $('week').innerHTML = DAYS.map(function (name, i) {
+                var hrs = (d.schedule || []).filter(function (b) { return b.day === i + 1; }).map(function (b) { return b.start + ' to ' + b.end; }).join(', ');
+                return '<li' + (i === todayIx ? ' class="today"' : '') + '><span>' + name + (i === todayIx ? ' (today)' : '') + '</span>' +
+                       (hrs ? '<span class="hrs">' + hrs + '</span>' : '<span class="off">Not working</span>') + '</li>';
+            }).join('');
+
+            $('leaveList').innerHTML = (d.leave || []).length ? d.leave.map(function (l) {
+                return '<li><span>' + HMS.niceDate(l.from) + (l.to !== l.from ? ' to ' + HMS.niceDate(l.to) : '') + (l.reason ? ' · ' + esc(l.reason) : '') + '</span>' +
+                       '<button class="btn-quiet btn-small danger" type="button" data-rm="' + l.id + '">Remove</button></li>';
+            }).join('') : '<li><span class="off">No leave is planned.</span></li>';
+            HMS.paint(document.body);
+        }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+
+        $('leaveList').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-rm]');
+            if (!b) return;
+            b.disabled = true; $('msg').hidden = true;
+            F.removeLeave(F.mine().id, b.getAttribute('data-rm')).then(function (res) { say(res.ok ? res.message : res.error); render(); });
+        });
+        $('leaveAdd').addEventListener('click', function () {
+            var btn = this, from = $('lFrom').value, to = $('lTo').value || from;
+            $('msg').hidden = true; $('leaveErr').textContent = '';
+            if (!from) { $('leaveErr').textContent = 'Choose the first day.'; return; }
+            btn.disabled = true;
+            F.addLeave(F.mine().id, { from: from, to: to, reason: $('lWhy').value }).then(function (res) {
+                btn.disabled = false;
+                if (res.ok) { $('lFrom').value = ''; $('lTo').value = ''; $('lWhy').value = ''; say(res.message); render(); }
+                else $('leaveErr').textContent = (res.errors && (res.errors.from || res.errors.to || res.errors.reason)) || res.error;
+            });
+        });
+        $('lFrom').min = $('lTo').min = HMS.today();
+
+        F.on(render);
+        render();
+        F.pullStaff(true);
+    })();
+</script>
+</body>
+</html>

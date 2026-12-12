@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My account - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/guides.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/patient.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Patient">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top">
+            <a class="hub-brand" href="index.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <span class="dr-me">
+                    <span class="av" id="av">PT</span>
+                    <span class="who"><strong id="meName">Patient</strong><span>Patient</span></span>
+                </span>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+        <h1 class="hub-hello" id="hello">Welcome</h1>
+        <p class="dr-glance" id="glance"></p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide dr-main">
+
+    <!-- Next visit, or an invitation to book one -->
+    <section class="now-cap" aria-labelledby="nvH">
+        <div class="now-l nv-l">
+            <svg class="now-ecg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M0 36H96L106 28L116 44L130 8L144 36H300"/>
+            </svg>
+            <small id="nvSmall">Your next visit</small>
+            <span class="num sm" id="nvNum"></span>
+            <span class="timer" id="nvTime"></span>
+        </div>
+        <div class="now-r" id="nvBody"></div>
+    </section>
+
+    <div class="note ok dr-note" id="msg" role="status" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <div class="dr-grid">
+
+        <div class="dr-col">
+            <section class="fd-box" aria-labelledby="fdH" style="margin:0">
+                <h2 id="fdH">Find the right doctor</h2>
+                <p>Search by name, specialty or what you need help with.</p>
+                <form class="fd-row" id="fdForm" role="search">
+                    <label class="finder" for="fq">
+                        <i data-i="search"></i>
+                        <input id="fq" type="search" placeholder="For example: chest pain, skin rash, check-up" aria-label="Search doctors" autocomplete="off">
+                    </label>
+                    <button class="btn-main" type="submit">Search</button>
+                </form>
+                <div class="fchips" id="chips"></div>
+            </section>
+
+            <div>
+                <div class="sec-h">
+                    <h2>Top rated doctors</h2>
+                    <a href="doctors.html">See all doctors</a>
+                </div>
+                <div class="dgrid two" id="top"></div>
+            </div>
+        </div>
+
+        <div class="dr-col">
+            <nav class="dr-caps" id="caps" aria-label="My account"></nav>
+
+            <section class="card" aria-labelledby="recH">
+                <div class="card-h">
+                    <h2 id="recH">My health records</h2>
+                    <a href="my-records.html">Open</a>
+                </div>
+                <p style="margin:0;color:#5b6862">Your visits, test results, prescriptions and bills.</p>
+            </section>
+
+            <section class="card" aria-labelledby="apH">
+                <div class="card-h">
+                    <h2 id="apH">My appointments</h2>
+                    <a href="bookings.html">Manage</a>
+                </div>
+                <div id="appts"></div>
+            </section>
+        </div>
+
+    </div>
+
+    <section class="gd-sec" aria-labelledby="gdH">
+        <div class="card-h"><h2 id="gdH">Condition guides</h2><a href="guides.html">See all</a></div>
+        <div class="gd-grid" id="gdHome"></div>
+    </section>
+</main>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script src="static/doctors.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;                       // app.js already sent them to the login page
+        var D = HMS.doctors, $ = function (id) { return document.getElementById(id); };
+        var esc = D.esc;
+        var myName = u.first + ' ' + u.last;
+
+        var h = new Date().getHours();
+        $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + u.first;
+        $('meName').textContent = myName;
+        $('av').textContent = (u.first[0] + u.last[0]).toUpperCase();
+
+        function mine() {
+            return HMS.bookings.load().filter(function (b) { return b.date >= HMS.today(); })       // the server sends only this patient's own visits
+                .sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+        }
+
+        function render() {
+            var list = mine(), next = list[0];
+            var doctors = D.list();
+
+            /* ---- Header line ---- */
+            $('glance').textContent = next
+                ? 'Your next visit is ' + D.dayLabel(next.date).toLowerCase() + ' at ' + next.time + ' with ' + next.doctor + '.'
+                : 'You have no visits booked. Find a doctor and choose a time that suits you.';
+
+            /* ---- Hero capsule ---- */
+            if (next) {
+                var doc = D.byName(next.doctor);
+                $('nvSmall').textContent = 'Your next visit';
+                $('nvNum').textContent = D.dayLabel(next.date);
+                $('nvTime').textContent = 'at ' + next.time;
+                $('nvBody').innerHTML =
+                    '<div class="nv-doc">' + (doc ? '<span class="dphoto round s88">' + (doc.photo ? '<img src="' + esc(doc.photo) + '" alt="">' : D.avatar(doc)) + '</span>' : '') +
+                      '<div><h2 class="nv-name nm" id="nvH" style="font-family:var(--serif);font-size:1.6rem;margin:0">' + esc(next.doctor) + '</h2>' +
+                      '<p class="sp" style="margin:0;color:var(--muted)">' + (doc ? esc(doc.specialty) + ' · ' + esc(doc.room) : 'FA Hospital') + '</p>' +
+                      '<p style="margin:4px 0 0;color:var(--muted);font-size:.9rem">Booking ' + esc(next.id) + '</p></div></div>' +
+                    '<div class="now-actions">' +
+                      (doc ? '<a class="btn-main" href="doctor-details.html?id=' + doc.id + '"><i data-i="person-badge-fill"></i> View doctor</a>' : '') +
+                      '<a class="btn-quiet" href="bookings.html"><i data-i="clock-history"></i> My appointments</a>' +
+                      '<a class="btn-quiet" href="doctors.html"><i data-i="plus-lg"></i> Book another</a>' +
+                    '</div>';
+            } else {
+                $('nvSmall').textContent = 'No visit booked';
+                $('nvNum').textContent = 'Book one';
+                $('nvTime').textContent = 'It takes a minute';
+                $('nvBody').innerHTML =
+                    '<h2 id="nvH" style="font-family:var(--serif);font-size:1.6rem;margin:0 0 4px">Choose your doctor</h2>' +
+                    '<p style="margin:0;color:var(--muted)">See each doctor\'s photo, experience and ratings, then pick a time that suits you.</p>' +
+                    '<div class="now-actions"><a class="btn-main" href="doctors.html"><i data-i="search"></i> Find a doctor</a></div>';
+            }
+
+            /* ---- Specialty chips ---- */
+            $('chips').innerHTML = D.specialties().map(function (s) {
+                return '<a class="fchip" href="doctors.html?specialty=' + encodeURIComponent(s) + '">' + esc(s) + '</a>';
+            }).join('');
+
+            /* ---- Top rated ---- */
+            var avail = doctors.filter(function (d) { return !d.onLeave; })
+                .sort(function (a, b) { return b.rating - a.rating || b.reviews - a.reviews; }).slice(0, 4);
+            var topScore = avail.length ? avail[0].rating : 0;
+            $('top').innerHTML = avail.map(function (d, i) { return D.card(d, D.nextFree(d, 1)[0], i === 0 && d.rating >= topScore); }).join('');
+
+            /* ---- Tools ---- */
+            var tools = [
+                ['doctors.html',  'search',               'Find a doctor',       'Browse and compare', ''],
+                ['bookings.html', 'clock-history',        'My appointments',     'Upcoming visits', list.length ? '<span class="cap-n">' + list.length + '</span>' : ''],
+                ['contact.html',  'calendar2-check-fill', 'Visiting information', 'Hours and how to reach us', '']
+            ];
+            $('caps').innerHTML = tools.map(function (t) {
+                return '<a class="cap" href="' + t[0] + '"><span class="cap-l"><i data-i="' + t[1] + '"></i></span>' +
+                       '<span class="cap-r"><span class="txt"><strong>' + t[2] + '</strong><small>' + t[3] + '</small></span>' + t[4] + '</span></a>';
+            }).join('');
+
+            /* ---- My appointments ---- */
+            $('appts').innerHTML = list.length ? list.slice(0, 4).map(function (b) {
+                var doc = D.byName(b.doctor);
+                return '<div class="appt">' + (doc ? '<span class="dphoto round s44">' + (doc.photo ? '<img src="' + esc(doc.photo) + '" alt="">' : D.avatar(doc)) + '</span>' : '') +
+                       '<span class="txt"><span class="nm">' + esc(b.doctor) + '</span><span class="why">' + (doc ? esc(doc.specialty) : 'FA Hospital') + '</span></span>' +
+                       '<span class="when"><strong>' + D.dayLabel(b.date) + '</strong>' + b.time + '</span></div>';
+            }).join('') : '<p class="empty-line">Nothing booked yet. <a href="doctors.html">Find a doctor</a>.</p>';
+
+            HMS.paint(document.body);
+        }
+
+        $('fdForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var q = $('fq').value.trim();
+            location.href = 'doctors.html' + (q ? '?q=' + encodeURIComponent(q) : '');
+        });
+
+        HMS.flow.on(render);
+        render();
+    })();
+</script>
+<script src="static/guides.js"></script>
+<script>
+    (function () { if (window.Auth && Auth.user()) { document.getElementById('gdHome').innerHTML = HMS.guides.cards(3, function (g) { return 'guides.html#' + g.id; }); HMS.paint(document.getElementById('gdHome')); } })();
+</script>
+</body>
+</html>

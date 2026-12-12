@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in - FA Hospital</title>
+<link href="static/site.css" rel="stylesheet">
+<link href="static/login.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"><div class="wrap">
+  <a class="brand" href="index.html" aria-label="FA Hospital home"><img src="static/photos/logo.png" alt=""><span>FA Hospital</span></a>
+  <nav class="site" id="nav"></nav>
+</div></header>
+
+<main id="main" tabindex="-1" class="lg-page">
+
+  <aside class="lg-side" aria-hidden="true">
+    <h2>Your health, our priority.</h2>
+    <p>Sign in to manage appointments, records, prescriptions and billing in one secure place.</p>
+    <ul class="lg-points">
+      <li><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>Book and manage appointments</li>
+      <li><span class="ic"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span>Access records and test results</li>
+      <li><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>Protected, confidential data</li>
+    </ul>
+  </aside>
+
+  <section class="lg-main">
+    <div class="lg-card">
+      <h1>Log in</h1>
+      <p class="lg-sub">Welcome back. Please enter your details to continue.</p>
+
+      <div id="lerr" class="lg-alert" role="alert"></div>
+
+      <form id="lform" novalidate>
+        <div class="lg-field">
+          <label for="lid">Email or phone number</label>
+          <div class="lg-wrap">
+            <span class="lead"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+            <input id="lid" autocomplete="username" inputmode="email" placeholder="name@example.com">
+          </div>
+          <div class="lg-msg"></div>
+        </div>
+
+        <div class="lg-field">
+          <label for="lpw">Password</label>
+          <div class="lg-wrap pw">
+            <span class="lead"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+            <input id="lpw" type="password" autocomplete="current-password" placeholder="Enter your password">
+            <button type="button" class="show" data-show="lpw" aria-label="Show password">Show</button>
+          </div>
+          <div class="lg-msg"></div>
+        </div>
+
+        <p class="lg-alt" style="text-align:right;margin:-6px 0 16px;font-size:15px"><a href="forgot-password.html">Forgot password?</a></p>
+
+        <button class="lg-btn" type="submit" id="lbtn"><span class="spin" aria-hidden="true"></span><span id="lbl">Log in</span></button>
+      </form>
+
+      <p class="lg-alt">New here? <a href="signup.html">Create an account</a></p>
+
+      <details class="lg-demo" id="demoBox" hidden>
+        <summary>Prototype demo accounts</summary>
+        <div class="body">
+          Password for all accounts: <code id="demoPw"></code><br>
+          Add <code>fahospital.example</code> after the @.
+          <dl>
+            <dt>Doctor</dt><dd>doctor@ (or okafor@, martins@, haddad@, menon@, whitfield@)</dd>
+            <dt>Reception</dt><dd>reception@</dd>
+            <dt>Laboratory</dt><dd>lab@</dd>
+            <dt>Pharmacy</dt><dd>pharmacy@</dd>
+            <dt>Billing</dt><dd>billing@</dd>
+            <dt>Admin</dt><dd>admin@</dd>
+          </dl>
+        </div>
+      </details>
+
+      <p class="lg-legal">Protected by FA Hospital security. Unauthorized access is prohibited.</p>
+    </div>
+  </section>
+</main>
+
+<script src="static/auth.js"></script>
+<script>
+(function () {
+    var $ = function (s) { return document.querySelector(s); };
+    /* The demo box is shown only if the server was started in demo mode (FA_DEMO=1). */
+    fetch('/api/demo-info').then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.demo) { $('#demoPw').textContent = d.password; $('#demoBox').hidden = false; }
+    }).catch(function () {});
+    if (Auth.user()) location.replace('dashboard.html');
+
+    $('[data-show]').addEventListener('click', function (e) {
+        var i = $('#lpw'), s = i.type === 'password';
+        i.type = s ? 'text' : 'password';
+        e.target.textContent = s ? 'Hide' : 'Show';
+        e.target.setAttribute('aria-label', s ? 'Hide password' : 'Show password');
+    });
+
+    function bad(id, m) {
+        var f = $('#' + id).closest('.lg-field');
+        f.classList.add('bad'); f.querySelector('.lg-msg').textContent = m;
+        return false;
+    }
+    ['lid', 'lpw'].forEach(function (id) {
+        $('#' + id).addEventListener('input', function () { this.closest('.lg-field').classList.remove('bad'); });
+    });
+    function busy(on) {
+        var b = $('#lbtn');
+        b.disabled = on; b.classList.toggle('busy', on);
+        $('#lbl').textContent = on ? 'Signing in...' : 'Log in';
+    }
+
+    function fail(msg) {
+        busy(false);
+        $('#lerr').textContent = msg;
+        $('#lerr').classList.add('show');
+    }
+
+    // Remember the signed-in account (name and role only) in this tab so the other pages keep working.
+    function startSession(u) {
+        Auth.signIn(u);
+        location.href = 'dashboard.html';
+    }
+
+    $('#lform').addEventListener('submit', function (e) {
+        e.preventDefault();
+        [].forEach.call(document.querySelectorAll('.lg-field'), function (f) { f.classList.remove('bad'); });
+        $('#lerr').classList.remove('show');
+        var id = $('#lid').value.trim(), pw = $('#lpw').value, ok = true;
+        if (!id) ok = bad('lid', 'Enter your email or phone number.');
+        if (!pw) ok = bad('lpw', 'Enter your password.');
+        if (!ok) return;
+        busy(true);
+
+        // The password is checked on the server, against the database.
+        fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: id, password: pw })
+        }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (body) { return { status: r.status, body: body }; });
+        }).then(function (res) {
+            if (res.body.ok) return startSession(res.body.user);
+            // A server problem (status 500 and above) says nothing about the password, so it must not say "password is not correct".
+            if (res.status >= 500) return fail('The server had a problem and could not check your details. Your email and password may be fine. Wait a few seconds and try again. If it keeps happening, look at the red text in the PyCharm Run window.');
+            return fail(res.body.error || 'Email or phone or password is not correct. Check them and try again.');
+        }).catch(function () {
+            fail('Cannot reach the server. Make sure main.py is running, then try again.');
+        });
+    });
+})();
+</script>
+</body>
+</html>

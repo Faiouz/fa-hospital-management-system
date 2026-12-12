@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create account - FA Hospital</title>
+<link href="static/site.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site"><div class="wrap">
+  <a class="brand" href="index.html" aria-label="FA Hospital home"><img src="static/photos/logo.png" alt=""><span>FA Hospital</span></a>
+  <nav class="site" id="nav"></nav>
+</div></header>
+
+<main id="main" tabindex="-1" class="auth">
+  <div class="panel">
+    <h1>Create your account</h1>
+    <p class="lead" id="lead">Step 1 of 2: who you are.</p>
+    <div class="steps" aria-hidden="true"><span class="on"></span><span id="bar2"></span></div>
+    <div id="serr" class="alert e hidden" role="alert"></div>
+    <form id="sform" novalidate>
+
+      <section id="s1">
+        <div class="field"><span class="lab">I am a</span>
+          <div class="roles"><label><input type="radio" name="role" value="Patient" checked> Patient</label><label><input type="radio" name="role" value="Visitor"> Visitor</label></div></div>
+        <div class="row">
+          <div class="field"><label for="fn">First name</label><input id="fn" autocomplete="given-name" data-k="name"><div class="msg"></div></div>
+          <div class="field"><label for="ln">Last name</label><input id="ln" autocomplete="family-name" data-k="name"><div class="msg"></div></div>
+        </div>
+        <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email"><div class="msg"></div></div>
+        <button class="btn big" type="button" id="next">Continue</button>
+      </section>
+
+      <section id="s2" class="hidden">
+        <div class="row">
+          <div class="field"><label for="gender">Gender</label><select id="gender"><option value="">Choose…</option><option>Female</option><option>Male</option></select><div class="msg"></div></div>
+          <div class="field"><label for="dob">Date of birth</label><input id="dob" type="date"><div class="msg"></div></div>
+        </div>
+        <div class="field"><label for="phone">Phone number</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="+1234567890"><div class="hint">Numbers only. You can start with +.</div><div class="msg"></div></div>
+        <div id="emerg">
+          <div class="row">
+            <div class="field"><label for="en">Emergency contact</label><input id="en" data-k="name"><div class="msg"></div></div>
+            <div class="field"><label for="ep">Their phone</label><input id="ep" type="tel" inputmode="tel" maxlength="16"><div class="msg"></div></div>
+          </div>
+        </div>
+        <div class="field"><label for="pw">Password</label><div class="pw"><input id="pw" type="password" autocomplete="new-password"><button type="button" data-show="pw">Show</button></div><div class="hint">At least 8 characters, with a letter and a number.</div><div class="msg"></div></div>
+        <div class="field"><label for="pw2">Confirm password</label><div class="pw"><input id="pw2" type="password" autocomplete="new-password"><button type="button" data-show="pw2">Show</button></div><div class="msg"></div></div>
+        <div class="btns"><button class="btn big quiet" type="button" id="back">Back</button><button class="btn big" type="submit" id="sbtn">Create account</button></div>
+      </section>
+
+    </form>
+    <div class="alt">Already registered? <a href="login.html">Log in</a></div>
+  </div>
+</main>
+
+<script src="static/auth.js"></script>
+<script>
+(function () {
+    var $ = function (s) { return document.querySelector(s); };
+    var $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+    if (Auth.user()) location.replace('dashboard.html');
+
+    /* Block wrong characters while typing */
+    var cleanName = function (v) { return v.replace(/[^\p{L}\s'’-]/gu, '').replace(/\s{2,}/g, ' '); };
+    var cleanPhone = function (v) { v = v.replace(/[^\d+]/g, ''); return (v[0] === '+' ? '+' : '') + v.replace(/\+/g, ''); };
+    $$('[data-k="name"]').forEach(function (i) { i.addEventListener('input', function () { var c = cleanName(i.value); if (c !== i.value) i.value = c; }); });
+    ['phone', 'ep'].forEach(function (id) { $('#' + id).addEventListener('input', function (e) { var c = cleanPhone(e.target.value); if (c !== e.target.value) e.target.value = c; }); });
+    $$('[data-show]').forEach(function (b) { b.addEventListener('click', function () {
+        var i = $('#' + b.dataset.show), s = i.type === 'password';
+        i.type = s ? 'text' : 'password'; b.textContent = s ? 'Hide' : 'Show';
+    }); });
+    $$('input[name=role]').forEach(function (r) { r.addEventListener('change', function () {
+        $('#emerg').classList.toggle('hidden', $('input[name=role]:checked').value === 'Visitor');
+    }); });
+
+    /* Checks */
+    var nameOK = function (v) { return /^\p{L}[\p{L}\s'’-]*$/u.test(v.trim()) && v.trim().length >= 2; };
+    var EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+    function phoneErr(v) {
+        if (!/^\+?\d{7,15}$/.test(v)) return 'Enter 7 to 15 digits. Letters are not allowed.';
+        var d = v.replace(/\D/g, '');
+        if (/^(\d)\1+$/.test(d)) return 'The same digit repeated is not a real number.';
+        if ('01234567890123456789'.indexOf(d) > -1 || '98765432109876543210'.indexOf(d) > -1) return 'A sequence like 1234567 is not a real number.';
+        return '';
+    }
+    function bad(id, m) { var f = $('#' + id).closest('.field'); f.classList.add('bad'); f.querySelector('.msg').textContent = m; return false; }
+    function clear() { $$('.field').forEach(function (f) { f.classList.remove('bad'); }); }
+    function age(iso) {
+        var d = new Date(iso + 'T00:00:00'), t = new Date(), a = t.getFullYear() - d.getFullYear();
+        if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--;
+        return a;
+    }
+    var g = function (id) { return $('#' + id).value.trim(); };
+    var role = function () { return $('input[name=role]:checked').value; };
+    function focusFirst() { var f = $('.field.bad input, .field.bad select'); if (f) f.focus(); }
+
+    function step1() {
+        clear(); var ok = true;
+        if (!nameOK(g('fn'))) ok = bad('fn', 'Use letters only (at least 2).');
+        if (!nameOK(g('ln'))) ok = bad('ln', 'Use letters only (at least 2).');
+        if (!EMAIL.test(g('email'))) ok = bad('email', 'Enter a valid email, like name@mail.com.');
+        if (!ok) focusFirst();
+        return ok;
+    }
+    function step2() {
+        clear(); var ok = true;
+        if (!g('gender')) ok = bad('gender', 'Please choose one.');
+        var d = g('dob');
+        if ($('#dob').validity.badInput || !d) ok = bad('dob', 'Enter a complete date of birth.');
+        else if (new Date(d) > new Date() || new Date(d) < new Date('1900-01-01')) ok = bad('dob', 'Enter a realistic date of birth.');
+        else if (age(d) < 18) ok = bad('dob', 'Online accounts are for people 18 or older. A parent or guardian can register a child at reception.');
+        var pe = phoneErr($('#phone').value); if (pe) ok = bad('phone', pe);
+        if (role() === 'Patient') {
+            if (!nameOK(g('en'))) ok = bad('en', 'Use letters only.');
+            var ee = phoneErr($('#ep').value);
+            if (ee) ok = bad('ep', ee);
+            else if (Auth.phone($('#ep').value) === Auth.phone($('#phone').value)) ok = bad('ep', 'Use a different number from yours.');
+        }
+        var pw = $('#pw').value;
+        if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) ok = bad('pw', 'Use 8 or more characters with a letter and a number.');
+        if (!pw || $('#pw2').value !== pw) ok = bad('pw2', 'Passwords do not match.');
+        if (!ok) focusFirst();
+        return ok;
+    }
+
+    function show(n) {
+        $('#s1').classList.toggle('hidden', n !== 1);
+        $('#s2').classList.toggle('hidden', n !== 2);
+        $('#bar2').classList.toggle('on', n === 2);
+        $('#lead').textContent = n === 1 ? 'Step 1 of 2: who you are.' : 'Step 2 of 2: your details and password.';
+        $('#serr').classList.add('hidden');
+        window.scrollTo(0, 0);
+    }
+    $('#next').addEventListener('click', function () { if (step1()) show(2); });
+    $('#back').addEventListener('click', function () { show(1); });
+
+    // Remember the new account (name and role only) in this tab so the other pages keep working.
+    function startSession(u) {
+        Auth.signIn(u);
+        location.href = 'dashboard.html';
+    }
+    function fail(msg) {
+        $('#serr').textContent = msg;
+        $('#serr').classList.remove('hidden');
+        $('#sbtn').disabled = false;
+        $('#sbtn').textContent = 'Create account';
+    }
+    var FIELD = { first: 'fn', last: 'ln', email: 'email', gender: 'gender', dob: 'dob', phone: 'phone',
+                  emergency_name: 'en', emergency_phone: 'ep', password: 'pw' };
+
+    $('#sform').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!step1()) { show(1); return; }
+        if (!step2()) return;
+        $('#serr').classList.add('hidden');
+        $('#sbtn').disabled = true;
+        $('#sbtn').textContent = 'Creating account...';
+
+        // The account is saved on the server, in the database.
+        fetch('/api/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                role: role(), first: g('fn'), last: g('ln'), email: g('email'), phone: $('#phone').value,
+                gender: g('gender'), dob: g('dob'), password: $('#pw').value,
+                emergency_name: role() === 'Patient' ? g('en') : '', emergency_phone: role() === 'Patient' ? $('#ep').value : ''
+            })
+        }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (body) { return { status: r.status, body: body }; });
+        }).then(function (res) {
+            if (res.body.ok) return startSession(res.body.user);
+            if (res.body.errors) {                       // the server found a problem with a field
+                clear();
+                var keys = Object.keys(res.body.errors), step1Keys = ['first', 'last', 'email'], goBack = false;
+                keys.forEach(function (k) {
+                    if (FIELD[k]) bad(FIELD[k], res.body.errors[k]);
+                    if (step1Keys.indexOf(k) > -1) goBack = true;
+                });
+                if (goBack) show(1);
+                fail(res.body.error || 'Please correct the highlighted fields.');
+                return focusFirst();
+            }
+            fail(res.body.error || 'Something went wrong. Please try again.');
+        }).catch(function () {
+            fail('Cannot reach the server. Make sure main.py is running, then try again.');
+        });
+    });
+})();
+</script>
+</body>
+</html>

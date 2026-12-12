@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pharmacy desk - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/finance.css" rel="stylesheet">
+    <link href="static/pharma.css" rel="stylesheet">
+    <link href="static/notify.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Pharmacist">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top">
+            <a class="hub-brand" href="index.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <span class="dr-me">
+                    <span class="av" id="av">PH</span>
+                    <span class="who"><strong id="meName">Pharmacist</strong><span>Pharmacist</span></span>
+                </span>
+                <a class="signout" href="my-leave.html"><i data-i="calendar2-check-fill"></i> My leave</a>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+        <h1 class="hub-hello" id="hello">Welcome</h1>
+        <p class="dr-glance" id="glance"></p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide dr-main">
+
+    <!-- What needs attention on the shelves -->
+    <section class="now-cap" aria-labelledby="alH">
+        <div class="now-l">
+            <svg class="now-ecg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M0 36H96L106 28L116 44L130 8L144 36H300"/>
+            </svg>
+            <small id="alSmall">Needs attention</small>
+            <span class="num" id="alNum"></span>
+        </div>
+        <div class="now-r">
+            <h2 class="now-name" id="alH" style="font-size:1.5rem">Stock alerts</h2>
+            <ul class="al-list" id="alerts"></ul>
+            <div class="up-next">
+                <span class="lbl">Pharmacy</span>
+                <a class="btn-main btn-small" href="pharmacy.html"><i data-i="capsule-pill"></i> Open stock</a>
+                <a class="btn-quiet btn-small" href="pharmacy.html?add=1"><i data-i="plus-lg"></i> Record a delivery</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="note ok dr-note" id="msg" role="status" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <div class="dr-grid">
+
+        <div class="dr-col">
+            <section class="card" aria-labelledby="rxH">
+                <div class="card-h"><h2 id="rxH">Prescriptions to dispense</h2><span class="sub" id="rxSub"></span></div>
+                <ul class="rows" id="rxList"></ul>
+            </section>
+
+            <section class="card" aria-labelledby="fH">
+                <div class="card-h"><h2 id="fH">Stock at a glance</h2></div>
+                <div class="stats four">
+                    <div class="stat"><span class="k">Medicines</span><span class="v" id="sAll"></span></div>
+                    <div class="stat"><span class="k">Low or out</span><span class="v warn" id="sLow"></span></div>
+                    <div class="stat"><span class="k">Expired</span><span class="v bad" id="sExp"></span></div>
+                    <div class="stat"><span class="k">Expiring soon</span><span class="v" id="sSoon"></span></div>
+                </div>
+                <div class="health" id="health" role="img"></div>
+                <p class="meter-t" id="healthT"></p>
+            </section>
+
+            <section class="card" aria-labelledby="lvH">
+                <div class="card-h"><h2 id="lvH">Stock levels</h2><a href="pharmacy.html">See all</a></div>
+                <ul class="levels" id="levels"></ul>
+            </section>
+        </div>
+
+        <div class="dr-col">
+            <div class="find">
+                <label class="finder" for="pq">
+                    <i data-i="search"></i>
+                    <input id="pq" type="search" placeholder="Medicine, patient name or ID" aria-label="Find a medicine or a patient" autocomplete="off">
+                </label>
+                <div class="pres" id="pres" aria-live="polite"></div>
+            </div>
+
+            <nav class="dr-caps" id="caps" aria-label="Pharmacy tools"></nav>
+
+            <section class="card" aria-labelledby="exH">
+                <div class="card-h"><h2 id="exH">Expiring soon</h2></div>
+                <ul class="rows" id="soon"></ul>
+            </section>
+        </div>
+    </div>
+
+    <p class="dr-foot">
+        Stock and prescriptions are saved in the database.
+    </p>
+</main>
+
+<script src="static/auth.js"></script>
+<script src="static/notify.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;                       // app.js already sent them to the login page
+        var F = HMS.flow, $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+        function monthYear(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); }
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+        var h = new Date().getHours();
+        $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + u.first;
+        $('meName').textContent = u.first + ' ' + u.last;
+        $('av').textContent = (u.first[0] + u.last[0]).toUpperCase();
+        var today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        var SOON_DAYS = 90;
+        function limit() { var d = new Date(HMS.today() + 'T12:00:00'); d.setDate(d.getDate() + SOON_DAYS); return d.toISOString().slice(0, 10); }
+        /* ok | low | out | expired */
+        function state(m) { return m.exp < HMS.today() ? 'expired' : m.qty === 0 ? 'out' : m.qty <= m.reorder ? 'low' : 'ok'; }
+        var CHIP = { expired: '<span class="chip mute">Expired</span>', out: '<span class="chip bad">Out of stock</span>', low: '<span class="chip warn">Low stock</span>', ok: '' };
+
+        function render() {
+            var meds = F.meds.load();
+            var by = { ok: [], low: [], out: [], expired: [] };
+            meds.forEach(function (m) { by[state(m)].push(m); });
+            var soon = meds.filter(function (m) { return state(m) !== 'expired' && m.exp <= limit(); }).sort(function (a, b) { return a.exp.localeCompare(b.exp); });
+            var alerts = by.out.concat(by.expired, by.low);
+
+            $('glance').textContent = today + ' · ' + plural(meds.length, 'medicine', 'medicines') + ' in stock' +
+                (alerts.length ? ', ' + plural(alerts.length, 'needs', 'need') + ' attention' : ', all in good order');
+
+            /* ---- Hero ---- */
+            $('alNum').textContent = alerts.length || 'All clear';
+            $('alSmall').textContent = alerts.length ? (alerts.length === 1 ? 'Item needs attention' : 'Items need attention') : 'Stock is in good order';
+            $('alerts').innerHTML = alerts.length ? alerts.slice(0, 4).map(function (m) {
+                var s = state(m), why = s === 'expired' ? 'Expired ' + monthYear(m.exp) + '. Take it off the shelf.'
+                      : s === 'out' ? 'None left. Reorder level is ' + m.reorder + '.' : m.qty + ' left. Reorder at ' + m.reorder + '.';
+                return '<li><span class="txt"><span class="nm">' + esc(m.name) + ' ' + esc(m.strength) + '</span><span class="why">' + why + '</span></span>' + CHIP[s] + '</li>';
+            }).join('') : '<li class="calm">Nothing is low or expired. Good work.</li>';
+
+            /* ---- Figures ---- */
+            $('sAll').textContent = meds.length;
+            $('sLow').textContent = by.low.length + by.out.length;
+            $('sExp').textContent = by.expired.length;
+            $('sSoon').textContent = soon.length;
+            var n = meds.length || 1;
+            function seg(k, c, label) { return by[k].length ? '<span class="' + c + '" style="width:' + (by[k].length / n * 100) + '%" title="' + label + ': ' + by[k].length + '"></span>' : ''; }
+            $('health').innerHTML = seg('ok', 'g-ok', 'In good order') + seg('low', 'g-low', 'Low') + seg('out', 'g-out', 'Out of stock') + seg('expired', 'g-exp', 'Expired');
+            $('health').setAttribute('aria-label', by.ok.length + ' of ' + meds.length + ' medicines in good order');
+            $('healthT').textContent = by.ok.length + ' of ' + meds.length + ' medicines are in good order.';
+
+            /* ---- Levels: most urgent first ---- */
+            var rank = { out: 0, expired: 1, low: 2, ok: 3 };
+            $('levels').innerHTML = meds.slice().sort(function (a, b) { return rank[state(a)] - rank[state(b)] || a.qty - b.qty; }).slice(0, 6).map(function (m) {
+                var s = state(m), pct = Math.min(100, Math.round(m.qty / Math.max(m.max, m.qty, 1) * 100));
+                return '<li class="lv ' + s + '"><span class="txt"><span class="nm">' + esc(m.name) + ' ' + esc(m.strength) + '</span>' + CHIP[s] + '</span>' +
+                       '<span class="lvbar" role="img" aria-label="' + m.qty + ' left"><span style="width:' + pct + '%"></span></span><span class="q">' + m.qty + '</span></li>';
+            }).join('') || '<li class="empty-line">No medicines in stock.</li>';
+
+            /* ---- Expiring soon ---- */
+            $('soon').innerHTML = soon.length ? soon.slice(0, 4).map(function (m) {
+                return '<li><span class="txt"><span class="nm">' + esc(m.name) + ' ' + esc(m.strength) + '</span><span class="why">' + m.qty + ' left</span></span><span class="muted">' + monthYear(m.exp) + '</span></li>';
+            }).join('') : '<li class="empty-line">Nothing expires in the next ' + SOON_DAYS + ' days.</li>';
+
+            /* ---- Prescriptions waiting ---- */
+            var open = F.rx().filter(function (r) { return r.status === 'Issued'; });
+            $('rxSub').textContent = open.length ? plural(open.length, 'waiting', 'waiting') : '';
+            $('rxList').innerHTML = open.length ? open.map(function (r) {
+                var meds = r.items.map(function (i) { return esc(i.med) + ' x ' + i.qty + ' (' + esc(i.dosage) + ')'; }).join('<br>');
+                var al = r.allergies.length ? '<span class="chip ' + (r.warn.length ? 'bad' : 'warn') + '">Allergic: ' + esc(r.allergies.join(', ')) + '</span> ' : '';
+                return '<li><span class="txt"><span class="nm">' + esc(r.who) + ' <span class="muted">' + esc(r.pid) + '</span></span><span class="why">' + meds + '</span>' +
+                       '<span class="why">' + esc(r.doctor) + '</span></span><span class="acts">' + al +
+                       '<a class="btn-quiet btn-small" href="/api/prescriptions/' + encodeURIComponent(r.id) + '/pdf" target="_blank" rel="noopener">Print / PDF</a> ' +
+                       '<a class="btn-quiet btn-small" href="/api/prescriptions/' + encodeURIComponent(r.id) + '/pdf?download=1" download>Download PDF</a> ' +
+                       '<button class="btn-main btn-small" type="button" data-rx="' + r.id + '"><i data-i="capsule-pill"></i> Dispense</button></span></li>';
+            }).join('') : '<li class="empty-line">No prescriptions are waiting.</li>';
+
+            /* ---- Tools ---- */
+            var tools = [
+                ['pharmacy.html', 'capsule-pill', 'Pharmacy', 'Stock and dispensing', alerts.length ? '<span class="cap-n alert">' + alerts.length + '</span>' : ''],
+                ['patients.html', 'people-fill',  'Patients', 'Look up a patient', '']
+            ];
+            $('caps').innerHTML = tools.map(function (t) {
+                return '<a class="cap" href="' + t[0] + '"><span class="cap-l"><i data-i="' + t[1] + '"></i></span>' +
+                       '<span class="cap-r"><span class="txt"><strong>' + t[2] + '</strong><small>' + t[3] + '</small></span>' + t[4] + '</span></a>';
+            }).join('');
+
+            renderSearch();
+            HMS.paint(document.body);
+        }
+
+        /* ---- One search for medicines and patients ---- */
+        function renderSearch() {
+            var raw = $('pq').value.trim(), t = raw.toLowerCase();
+            if (!t) { $('pres').innerHTML = ''; return; }
+            var meds = F.meds.load();
+            var mhits = meds.map(function (m, i) { return { m: m, i: i }; }).filter(function (x) { return (x.m.name + ' ' + x.m.strength).toLowerCase().indexOf(t) > -1; }).slice(0, 4);
+            var phits = F.patients.load().filter(function (p) { return p.name.toLowerCase().indexOf(t) > -1 || p.id.toLowerCase().indexOf(t) > -1; }).slice(0, 3);
+            if (!mhits.length && !phits.length) {
+                $('pres').innerHTML = '<div class="card res-none"><strong>Nothing matches "' + esc(raw) + '"</strong><span class="muted">Check the spelling.</span></div>'; return;
+            }
+            var html = '<ul class="card res-list">';
+            mhits.forEach(function (x) {
+                var s = state(x.m);
+                html += '<li><span class="res-a"><span class="txt"><span class="nm">' + esc(x.m.name) + ' ' + esc(x.m.strength) + '</span><span class="why">' + x.m.qty + ' in stock · expires ' + monthYear(x.m.exp) + '</span></span>' + CHIP[s] + '</span>' +
+                        (s === 'expired' ? '<span class="chip mute">Expired</span>' : x.m.qty === 0 ? '<span class="chip bad">Out of stock</span>' : '') + '</li>';
+            });
+            phits.forEach(function (p) {
+                var al = (p.allergies || []).length ? '<span class="chip bad">Allergic: ' + esc(p.allergies.join(', ')) + '</span>'
+                       : p.noAllergies ? '<span class="chip mute">No known allergies</span>' : '<span class="chip warn">Allergies not recorded</span>';
+                html += '<li><a class="res-a" href="patients.html?q=' + encodeURIComponent(p.id) + '"><span class="txt"><span class="nm">' + esc(p.name) + '</span><span class="why">' + p.id + '</span></span>' + al + '</a></li>';
+            });
+            $('pres').innerHTML = html + '</ul>';
+        }
+        $('pq').addEventListener('input', renderSearch);
+        $('pq').addEventListener('keydown', function (e) { if (e.key === 'Escape') { this.value = ''; renderSearch(); } });
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-rx]');
+            if (!b) return;
+            b.disabled = true;
+            F.dispenseRx(b.getAttribute('data-rx')).then(function (res) {
+                say(res.ok ? res.message : res.error);
+                render();
+            });
+        });
+
+        F.on(render);
+        render();
+        F.pullPharmacy(true);
+    })();
+</script>
+</body>
+</html>

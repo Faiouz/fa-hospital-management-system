@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Appointments - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/patient.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Doctor Receptionist Patient">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell narrow">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+        <a class="btn-quiet" id="findLink" href="doctors.html"><i data-i="search"></i> Find a doctor</a>
+        <span class="topbar-links">
+            <a class="btn-quiet" id="queueLink" href="queue.html"><i data-i="clock-history"></i> Waiting room</a>
+            <a class="btn-quiet" href="bookings.html"><i data-i="calendar2-check-fill"></i> Booked visits</a>
+        </span>
+    </header>
+
+    <h1 class="page-title" id="pageTitle">Book appointment</h1>
+    <p class="page-sub" id="reNote" hidden></p>
+
+    <div class="note ok" id="done" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="doneText"></span>
+    </div>
+
+    <form class="panel" id="f" novalidate>
+
+        <div class="field">
+            <label for="patient">Patient</label>
+            <div class="pill">
+                <select id="patient">
+                    <option value="">Choose a patient</option>
+                    <option>Amara Osei</option>
+                    <option>Raj Patel</option>
+                    <option>Maria Gonzalez</option>
+                    <option>Liam O'Connor</option>
+                    <option>Fatima Hassan</option>
+                </select>
+            </div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <label for="doctor">Doctor</label>
+            <div class="pill">
+                <select id="doctor">
+                    <option value="">Choose a doctor</option>
+                    <option>Dr. Amina Lin</option>
+                    <option>Dr. Daniel Okafor</option>
+                </select>
+            </div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="pick" id="pick" hidden></div>
+
+        <div class="field">
+            <label for="date">Date</label>
+            <div class="pill"><input id="date" type="date"></div>
+            <div class="field-error"></div>
+        </div>
+
+        <div class="field">
+            <span class="label" id="slotLabel">Available times</span>
+            <p class="hint" id="hint">Choose a doctor and a date to see the free times.</p>
+            <div class="slots" id="slots" role="group" aria-labelledby="slotLabel" hidden></div>
+            <div class="field-error" id="slotError"></div>
+        </div>
+
+        <div class="actions">
+            <button class="btn-main" id="submitBtn" type="submit">Confirm booking</button>
+        </div>
+    </form>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script src="static/doctors.js"></script>
+<script>
+    HMS.flow.ready(function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var patient = $('patient'), doctor = $('doctor'), date = $('date');
+        var slotsBox = $('slots'), hint = $('hint'), slotError = $('slotError');
+        var taken = {};      // slots booked during this visit to the page
+        var chosen = '';
+
+        function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+        /* Patients and doctors come from the same lists as the Patients and Staff pages. */
+        var register = HMS.flow.patients.load();
+        patient.innerHTML = '<option value="">Choose a patient</option>' + register.filter(function (p) { return p.status !== 'Inactive'; })
+            .map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
+        doctor.innerHTML = '<option value="">Choose a doctor</option>' + HMS.doctors.list()
+            .map(function (d) { return d.onLeave ? '<option disabled>' + esc(d.name) + ' (on leave)</option>' : '<option value="' + esc(d.name) + '">' + esc(d.name) + ' - ' + esc(d.specialty) + '</option>'; }).join('');
+        var wanted = new URLSearchParams(location.search).get('patient');       // reception arrives here from patient search
+        var match = register.filter(function (p) { return p.id === wanted && p.status !== 'Inactive'; })[0];
+        if (match) patient.value = match.id;
+        var qs = new URLSearchParams(location.search);
+        var wantDoc = HMS.doctors.byName(qs.get('doctor')) || HMS.doctors.byId(qs.get('doctor'));
+        if (wantDoc && !wantDoc.onLeave) doctor.value = wantDoc.name;
+
+        date.min = HMS.today();
+        /* A visit can be booked at most 5 months ahead (same rule as booking_routes.last_bookable_day). */
+        function lastBookableDay() {
+            var t = new Date(), idx = t.getMonth() + 5, y = t.getFullYear() + Math.floor(idx / 12), m = idx % 12, d = t.getDate();
+            var end = new Date(y, m + 1, 0).getDate();               // days in the target month
+            if (d > end) d = end;
+            return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        }
+        date.max = lastBookableDay();
+
+        /* A patient books for themselves. Staff choose from the list. */
+        var me = Auth.user();
+        if (me && me.role === 'Patient') { document.getElementById('queueLink').hidden = true; }
+        if (me && me.role !== 'Patient') document.getElementById('findLink').hidden = true;
+        if (me && me.role === 'Patient') {
+            patient.innerHTML = '<option value="me">' + esc(me.first + ' ' + me.last) + '</option>';
+            patient.disabled = true;
+        }
+
+        /* Reschedule mode: appointments.html?reschedule=AP-1004 moves a booked visit that this person may see.
+           The patient stays the same (locked); the doctor, day and time can change. */
+        var reId = qs.get('reschedule');
+        var canMove = !!me && (me.role === 'Admin' || me.role === 'Patient');   // the receptionist cannot move a visit for a patient
+        var resched = reId && canMove ? (HMS.bookings.load().filter(function (b) { return b.id === reId; })[0] || null) : null;
+        function nice(iso) { return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+        if (reId && !canMove) {
+            $('doneText').textContent = 'Only the Administrator can move a visit for a patient.';
+            $('done').hidden = false;
+            $('f').hidden = true;
+            $('done').insertAdjacentHTML('beforeend', ' <a href="bookings.html">Back to booked visits</a>');
+        } else if (reId && !resched) {
+            $('doneText').textContent = 'That visit was not found. It may have been cancelled or already started.';
+            $('done').hidden = false;
+            $('f').hidden = true;
+            $('done').insertAdjacentHTML('beforeend', ' <a href="bookings.html">Back to booked visits</a>');
+        }
+        if (resched) {
+            document.title = 'Reschedule appointment - Hospital Management System';
+            $('pageTitle').textContent = 'Reschedule appointment';
+            $('submitBtn').textContent = 'Confirm new time';
+            $('reNote').textContent = 'Moving ' + resched.id + ': ' + resched.patient + ' with ' + resched.doctor + ' on ' + nice(resched.date) + ' at ' + resched.time + '. Choose the new doctor, day and time.';
+            $('reNote').hidden = false;
+            if (!me || me.role !== 'Patient') {
+                patient.innerHTML = '<option value="' + esc(resched.patientId) + '">' + esc(resched.patient) + '</option>';
+                patient.disabled = true;
+            }
+            if ([].some.call(doctor.options, function (o) { return o.value === resched.doctor && !o.disabled; })) doctor.value = resched.doctor;
+            date.value = resched.date;
+        }
+
+        /* A time is taken only when the database has a booking for it. Doctors see patients on their working days. */
+        function isTaken(time) { return HMS.doctors.slotState(doctor.value, date.value, time) !== 'free'; }
+        function patientName() { var o = patient.options[patient.selectedIndex]; return o ? o.text : ''; }
+        function dateError() {
+            if (!date.value || date.validity.badInput) return 'Choose a date.';
+            if (date.value < HMS.today()) return 'Choose today or a later date.';
+            if (date.value > lastBookableDay()) return 'Visits can be booked up to 5 months ahead.';
+            return '';
+        }
+        function prettyDate() {
+            return new Date(date.value + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+        }
+
+        function renderPick() {
+            var d = HMS.doctors.byName(doctor.value);
+            $('pick').hidden = !d;
+            if (!d) return;
+            $('pick').innerHTML = HMS.doctors.photo(d, 'round s64') +
+                '<span class="txt"><strong>' + esc(d.name) + '</strong><span>' + esc(d.specialty) + ' · ' + esc(d.room) + (d.years ? ' · ' + d.years + ' years' : '') + '</span>' +
+                '<span>' + HMS.doctors.rate(d) + '</span></span>' +
+                '<a href="doctor-details.html?id=' + d.id + '">View profile</a>';
+            HMS.paint($('pick'));
+        }
+
+        var HINT = 'Choose a doctor and a date to see the free times.';
+        function renderSlots() {
+            chosen = '';
+            slotError.classList.remove('show');
+            renderPick();
+            var ready = doctor.value && !dateError();
+            var d = HMS.doctors.byName(doctor.value);
+            if (ready && d && !HMS.doctors.worksOn(d, date.value)) {
+                slotsBox.hidden = true; hint.hidden = false;
+                hint.textContent = d.name + ' does not see patients on ' + HMS.doctors.dayName(date.value) + 's (works ' + HMS.doctors.workingDays(d) + '). Choose another date.';
+                return;
+            }
+            if (ready && d && HMS.doctors.awayOn(d, date.value)) {
+                slotsBox.hidden = true; hint.hidden = false;
+                hint.textContent = d.name + ' is on leave on that day. Choose another date or another doctor.';
+                return;
+            }
+            hint.textContent = HINT;
+            slotsBox.hidden = !ready;
+            hint.hidden = !!ready;
+            if (!ready) return;
+            slotsBox.innerHTML = '';
+            HMS.doctors.timesFor(d, date.value).forEach(function (t) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'slot';
+                b.textContent = t;
+                if (isTaken(t)) {
+                    b.className += ' taken';
+                    b.disabled = true;
+                    var past = HMS.doctors.slotState(doctor.value, date.value, t) === 'past';
+                    var own = resched && resched.doctor === doctor.value && resched.date === date.value && resched.time === t;   // the visit being moved
+                    b.title = own ? 'This is the current time of the visit' : (past ? 'This time has passed' : 'Already booked');
+                    b.setAttribute('aria-label', t + (own ? ', the current time of this visit' : (past ? ', has passed' : ', already booked')));
+                    if (own) b.style.outline = '2px dashed var(--sage)';
+                } else {
+                    b.setAttribute('aria-pressed', 'false');
+                    b.addEventListener('click', function () {
+                        chosen = t;
+                        slotError.classList.remove('show');
+                        [].forEach.call(slotsBox.querySelectorAll('.slot'), function (s) {
+                            s.setAttribute('aria-pressed', s === b ? 'true' : 'false');
+                        });
+                    });
+                }
+                slotsBox.appendChild(b);
+            });
+        }
+
+        var checks = {
+            patient: function () { return patient.value ? '' : 'Choose a patient.'; },
+            doctor: function () { return doctor.value ? '' : 'Choose a doctor.'; },
+            date: dateError
+        };
+        Object.keys(checks).forEach(function (k) { HMS.watch($(k), checks[k]); });
+        doctor.addEventListener('change', renderSlots);
+        date.addEventListener('change', renderSlots);
+        date.addEventListener('input', renderSlots);
+
+        if (qs.get('date') && qs.get('date') >= HMS.today()) date.value = qs.get('date');
+        renderSlots();
+        if (chosen === '' && qs.get('time') && !slotsBox.hidden) {
+            [].forEach.call(slotsBox.querySelectorAll('.slot:not(.taken)'), function (b) { if (b.textContent === qs.get('time')) b.click(); });
+        }
+
+        $('f').addEventListener('submit', function (e) {
+            e.preventDefault();
+            $('done').hidden = true;
+            var first = null;
+            Object.keys(checks).forEach(function (k) {
+                var el = $(k);
+                if (!HMS.showError(el, checks[k]()) && !first) first = el;
+            });
+            if (!first && !chosen) {
+                slotError.textContent = 'Choose a time.';
+                slotError.classList.add('show');
+                return;
+            }
+            if (first) { first.focus(); return; }
+
+            // Last check on this page: the slot must still look free.
+            if (isTaken(chosen)) {
+                slotError.textContent = 'That time was just booked. Choose another.';
+                slotError.classList.add('show');
+                renderSlots();
+                return;
+            }
+            var btn = $('f').querySelector('[type=submit]');
+            if (btn) btn.disabled = true;
+            var who = patientName();
+            var moving = !!resched;
+
+            // The server saves the visit. If someone else took the time a moment ago, the database refuses it.
+            var send = moving ? HMS.bookings.reschedule(resched.id, { doctor: doctor.value, date: date.value, time: chosen })
+                              : HMS.bookings.create({ patientId: patient.value, doctor: doctor.value, date: date.value, time: chosen });
+            send.then(function (res) {
+                if (btn) btn.disabled = false;
+                if (!res.ok) {
+                    slotError.textContent = res.error;
+                    slotError.classList.add('show');
+                    if (res.status === 409) HMS.flow.pullBookings(true).then(renderSlots);
+                    return;
+                }
+                if (moving) {
+                    resched = res.booking;                      // from now on this is the visit's time
+                    $('reNote').textContent = 'Moved ' + resched.id + ': ' + resched.patient + ' with ' + resched.doctor + ' on ' + nice(resched.date) + ' at ' + resched.time + '.';
+                }
+                $('doneText').textContent = (moving ? 'Moved to ' + doctor.value + ' on ' + prettyDate() + ' at ' + chosen + '.' : 'Booked for ' + who + ' with ' + doctor.value + ' on ' + prettyDate() + ' at ' + chosen + '.');
+                $('done').hidden = false;
+                if (me && me.role === 'Patient') $('doneText').innerHTML = esc($('doneText').textContent) + ' <a href="bookings.html">See my appointments</a>.';
+                renderSlots();
+                $('done').scrollIntoView({ block: 'center', behavior: 'smooth' });
+            });
+        });
+    });
+</script>
+</body>
+</html>

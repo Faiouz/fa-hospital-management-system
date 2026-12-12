@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Consultation - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Doctor">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell wide">
+
+    <header class="topbar">
+        <a class="back" id="back" href="dashboard.html"><i data-i="arrow-left"></i> <span id="backText">Home</span></a>
+        <button class="btn-main" id="complete" type="button"><i data-i="check-circle-fill"></i> Complete consultation</button>
+    </header>
+
+    <h1 class="page-title">Consultation</h1>
+
+    <!-- Nobody in the room -->
+    <section class="panel empty" id="empty" hidden></section>
+
+    <div id="page" hidden>
+
+        <!-- The patient, in the same capsule as the workspace -->
+        <section class="now-cap" aria-labelledby="pName">
+            <div class="now-l">
+                <svg class="now-ecg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+                    <path pathLength="1" d="M0 36H96L106 28L116 44L130 8L144 36H300"/>
+                </svg>
+                <small id="pSmall">In consultation</small>
+                <span class="num" id="pTicket"></span>
+                <span class="timer" id="timer" aria-hidden="true"></span>
+            </div>
+            <div class="now-r">
+                <div class="now-tags" id="pTags"></div>
+                <h2 class="now-name" id="pName"></h2>
+                <p class="now-meta" id="pAge"></p>
+                <p class="now-reason" id="pWhy"></p>
+            </div>
+        </section>
+
+        <div class="note ok dr-note" id="locked" role="status" hidden>
+            <i data-i="check-circle-fill"></i>
+            <div>
+                <span id="lockedText"></span>
+                <div class="links">
+                    <a class="btn-main btn-small" href="doctor.html">Back to workspace</a>
+                    <button class="btn-quiet btn-small" id="callAfter" type="button">Call next patient</button>
+                    <button class="btn-quiet btn-small" id="print" type="button">Print summary</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="dr-grid">
+
+            <div class="dr-col">
+
+                <section class="card" id="vitalsCard" aria-labelledby="vitalsH">
+                    <div class="card-h"><h2 id="vitalsH">Vitals</h2><span class="sub">Optional measurements</span></div>
+                    <div class="dr-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">
+                        <div class="field"><label for="systolic">Systolic (mmHg)</label><div class="pill"><input id="systolic" type="number" min="50" max="260" step="1" placeholder="120"></div><div class="field-error"></div></div>
+                        <div class="field"><label for="diastolic">Diastolic (mmHg)</label><div class="pill"><input id="diastolic" type="number" min="30" max="160" step="1" placeholder="80"></div><div class="field-error"></div></div>
+                        <div class="field"><label for="weight">Weight (kg)</label><div class="pill"><input id="weight" type="number" min="0.5" max="400" step="0.1" placeholder="65.0"></div><div class="field-error"></div></div>
+                        <div class="field"><label for="temperature">Temperature (°C)</label><div class="pill"><input id="temperature" type="number" min="30" max="45" step="0.1" placeholder="36.8"></div><div class="field-error"></div></div>
+                        <div class="field"><label for="pulse">Pulse (beats/min)</label><div class="pill"><input id="pulse" type="number" min="20" max="250" step="1" placeholder="72"></div><div class="field-error"></div></div>
+                    </div>
+                    <p class="hint" id="vitalHint" aria-live="polite">Measurements are optional. Enter both blood-pressure values together.</p>
+                </section>
+
+                <section class="card" id="notesCard" aria-labelledby="notesH">
+                    <div class="card-h">
+                        <h2 id="notesH">Clinical notes</h2>
+                        <span class="sub" id="draftHint"></span>
+                    </div>
+
+                    <div class="field">
+                        <label for="dx">Diagnosis</label>
+                        <div class="pill"><input id="dx" type="text" placeholder="Type a diagnosis or search, e.g. bronch" autocomplete="off"></div>
+                        <input id="diagnosisCode" type="hidden">
+                        <div id="diagnosisMatches" class="rows" role="listbox" aria-label="ICD-10 diagnosis matches"></div>
+                        <small class="hint" id="diagnosisSelected">Optional: choose an ICD-10 code from the suggestions.</small>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="notes">Notes</label>
+                        <textarea class="area" id="notes" placeholder="Symptoms, findings and what you observed"></textarea>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="treatment">Treatment and prescription <span class="muted">(optional)</span></label>
+                        <textarea class="area short" id="treatment" placeholder="Treatment plan, medicines and doses"></textarea>
+                    </div>
+
+                    <div class="actions">
+                        <button class="btn-main" id="completeBottom" type="button"><i data-i="check-circle-fill"></i> Complete consultation</button>
+                    </div>
+                </section>
+
+                <section class="card" id="rxCard" aria-labelledby="rxH">
+                    <div class="card-h"><h2 id="rxH">Prescription</h2><span class="sub" id="rxHint"></span></div>
+                    <div id="rxRows"></div>
+                    <div class="field-error" id="rxError" role="alert"></div>
+                    <div id="rxWarn" role="alert" hidden style="border:2px solid var(--bad);border-radius:14px;padding:12px 14px;margin:8px 0;background:var(--surface)">
+                        <strong style="color:var(--bad)"><i data-i="exclamation-triangle-fill"></i> Allergy warning</strong>
+                        <ul id="rxWarnList" style="margin:6px 0 10px 18px"></ul>
+                        <label for="rxReason">Reason for prescribing anyway <span class="muted">(5 to 200 characters, saved in the audit log)</span></label>
+                        <div class="pill"><input id="rxReason" type="text" maxlength="200" autocomplete="off"></div>
+                        <div class="field-error" id="rxWarnError"></div>
+                        <div class="actions">
+                            <button class="btn-quiet btn-small" id="rxWarnBack" type="button">Change the prescription</button>
+                            <button class="btn-danger btn-small" id="rxOverride" type="button">Prescribe anyway</button>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-quiet btn-small" id="rxAdd" type="button"><i data-i="plus-lg"></i> Add medicine</button>
+                        <button class="btn-main btn-small" id="rxIssue" type="button">Send to pharmacy</button>
+                    </div>
+                    <ul class="rows" id="rxSent"></ul>
+                </section>
+
+                <section class="card" aria-labelledby="attH">
+                    <div class="card-h">
+                        <h2 id="attH">Attachments <span class="sub" id="attCount"></span></h2>
+                    </div>
+                    <div class="attach-bar" id="attachBar">
+                        <button class="btn-quiet btn-small" id="pickFile" type="button"><i data-i="paperclip"></i> Attach file</button>
+                        <button class="btn-quiet btn-small" id="pickPhoto" type="button"><i data-i="camera-fill"></i> Take photo</button>
+                        <span class="hint">Photos and PDFs, up to 5 MB each, 6 files at most.</span>
+                    </div>
+                    <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,application/pdf" multiple hidden>
+                    <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
+                    <div class="field-error" id="attError"></div>
+                    <ul class="files" id="files"></ul>
+                </section>
+
+            </div>
+
+            <div class="dr-col">
+
+                <section class="card" aria-labelledby="visitH">
+                    <div class="card-h"><h2 id="visitH">This visit</h2></div>
+                    <dl class="facts plain">
+                        <div><dt>Record</dt><dd id="pRec"></dd></div>
+                        <div><dt>Date</dt><dd id="visitDate"></dd></div>
+                        <div><dt>Doctor</dt><dd id="doctorName"></dd></div>
+                        <div><dt>Status</dt><dd><span class="chip warn" id="status">In progress</span></dd></div>
+                    </dl>
+                    <a class="btn-quiet btn-small side-btn" href="lab.html"><i data-i="droplet-half"></i> Request a lab test</a>
+                </section>
+
+                <section class="card" aria-labelledby="fuH">
+                    <div class="card-h"><h2 id="fuH">Follow-up</h2></div>
+                    <div class="field" style="margin-bottom:0">
+                        <label for="followup" class="visually-hidden">Follow-up visit</label>
+                        <div class="pill">
+                            <select id="followup">
+                                <option value="">No follow-up needed</option>
+                                <option value="1 week">In 1 week</option>
+                                <option value="2 weeks">In 2 weeks</option>
+                                <option value="1 month">In 1 month</option>
+                                <option value="3 months">In 3 months</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card" aria-labelledby="histH">
+                    <div class="card-h"><h2 id="histH">Previous visits</h2></div>
+                    <ul class="rows" id="hist"></ul>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- Shown once the consultation is completed -->
+        <section class="card summary" id="summary" aria-labelledby="sumH" hidden>
+            <div class="card-h"><h2 id="sumH">Consultation summary</h2><span class="sub" id="sumWhen"></span></div>
+            <dl class="facts plain" id="sumList"></dl>
+        </section>
+
+    </div>
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    HMS.flow.ready(function () {          // wait until today's visits have been loaded from the server
+        var $ = function (id) { return document.getElementById(id); };
+        var F = HMS.flow;
+        var me = Auth.user();
+        var patient = F.current();
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+        if (me && me.role === 'Doctor') { $('back').href = 'doctor.html'; $('backText').textContent = 'Workspace'; }
+
+        /* ---------- Nobody in the room ---------- */
+        if (!patient) {
+            var next = F.waiting()[0];
+            $('complete').hidden = true;
+            $('empty').hidden = false;
+            $('empty').innerHTML = '<p class="empty-title">No patient in the room</p>' +
+                '<p>' + (next ? 'Call the next patient to start a consultation.' : 'No one is waiting right now.') + '</p>' +
+                (next ? '<button class="btn-main" id="callHere" type="button">Call ' + F.ticket(next.ticket) + ', ' + esc(next.who) + '</button>'
+                      : '<a class="btn-quiet" href="queue.html">Open the waiting room</a>');
+            var ch = $('callHere');
+            if (ch) ch.addEventListener('click', function () { F.callNext().then(function (r) { if (r.ok) location.reload(); }); });
+            return;
+        }
+        $('page').hidden = false;
+
+        /* ---------- The patient ---------- */
+        $('pTicket').textContent = F.ticket(patient.ticket);
+        $('pName').textContent = patient.who;
+        $('pAge').textContent = (patient.age ? patient.age + ' years · ' : '') + (patient.pid || 'Patient ID pending');
+        $('pWhy').textContent = patient.why;
+        $('pRec').textContent = patient.rec;
+        $('pTags').innerHTML = '<span class="chip ok">In consultation</span>' + (patient.allergy
+            ? '<span class="chip bad"><i data-i="exclamation-triangle-fill"></i> Allergy: ' + esc(patient.allergy) + '</span>'
+            : '<span class="chip mute">No known allergies</span>');
+        $('visitDate').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        $('doctorName').textContent = me && me.role === 'Doctor' ? 'Dr. ' + me.first + ' ' + me.last : F.DOCTOR;
+
+        /* Earlier completed consultations come from the database. */
+        $('hist').innerHTML = '<li class="empty-line">Loading...</li>';
+        F.history(patient.pid).then(function (hist) {
+            $('hist').innerHTML = hist.length ? hist.map(function (h) {
+                var when = new Date(h.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                var code = h.diagnosis_code ? '<span class="why">' + esc(h.diagnosis_code + ' · ' + (h.diagnosis_title || '')) + '</span>' : '';
+                var v = h.vitals || {}, bp = v.systolic != null && v.diastolic != null ? 'BP ' + v.systolic + '/' + v.diastolic : '';
+                var extra = [bp, v.weight != null ? 'Weight ' + v.weight + ' kg' : '', v.temperature != null ? 'Temp ' + v.temperature + ' °C' : '', v.pulse != null ? 'Pulse ' + v.pulse : ''].filter(Boolean).join(' · ');
+                return '<li><span class="txt"><span class="nm">' + esc(h.what) + '</span><span class="why">' + esc(h.dx) + '</span>' + code + (extra ? '<span class="why">' + esc(extra) + '</span>' : '') + '</span><span class="muted">' + esc(when) + '</span></li>';
+            }).join('') : '<li class="empty-line">No earlier visits on record.</li>';
+        });
+
+        var started = patient.startedAt || Date.now();
+        function tick() {
+            var s = Math.max(0, Math.floor((Date.now() - started) / 1000));
+            $('timer').textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2) + ' in the room';
+        }
+        tick(); var clock = setInterval(tick, 1000);
+
+        /* ---------- Notes, with a draft kept as you type ---------- */
+        var dx = $('dx'), notes = $('notes'), treatment = $('treatment'), followup = $('followup');
+        var vitalIds = ['systolic', 'diastolic', 'weight', 'temperature', 'pulse'];
+        var locked = false, saveTimer = null, diagnosisTimer = null;
+
+        var d = patient.draft || {};
+        dx.value = d.dx || ''; notes.value = d.notes || ''; treatment.value = d.treatment || ''; followup.value = d.followup || '';
+        $('diagnosisCode').value = d.diagnosis_code || '';
+        if (d.diagnosis_code) { $('diagnosisSelected').textContent = 'Selected ICD-10 code: ' + d.diagnosis_code; }
+        vitalIds.forEach(function (id) { if (d[id] != null) $(id).value = d[id]; });
+        if (d.dx || d.notes || d.treatment || d.diagnosis_code || vitalIds.some(function (id) { return d[id] != null; })) $('draftHint').textContent = 'Draft restored';
+
+        function clinicalData() {
+            var out = { dx: dx.value, notes: notes.value, treatment: treatment.value, followup: followup.value, diagnosis_code: $('diagnosisCode').value };
+            vitalIds.forEach(function (id) { out[id] = $(id).value; });
+            return out;
+        }
+        function vitalHint() {
+            var sys = Number($('systolic').value), dia = Number($('diastolic').value), temp = Number($('temperature').value), hints = [];
+            if ($('systolic').value && $('diastolic').value && (sys >= 140 || dia >= 90)) hints.push('Blood pressure is high (systolic 140 or diastolic 90 mmHg or above).');
+            if ($('temperature').value && temp >= 38) hints.push('Fever-range temperature (38.0 °C or above).');
+            $('vitalHint').textContent = hints.join(' ') || 'Measurements are optional. Enter both blood-pressure values together.';
+        }
+        vitalIds.forEach(function (id) { $(id).addEventListener('input', function () { if ($(id).classList.contains('invalid') || $(id).closest('.pill').classList.contains('invalid')) HMS.showError($(id), ''); vitalHint(); keepDraft(); }); });
+        vitalHint();
+
+        dx.addEventListener('input', function () {
+            var q = this.value.trim(); $('diagnosisCode').value = ''; HMS.showError($('diagnosisCode'), ''); $('diagnosisSelected').textContent = 'Optional: choose an ICD-10 code from the suggestions.';
+            clearTimeout(diagnosisTimer);
+            if (q.length < 2) { $('diagnosisMatches').innerHTML = ''; keepDraft(); return; }
+            diagnosisTimer = setTimeout(function () {
+                fetch('/api/diagnosis-codes?q=' + encodeURIComponent(q), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (res) {
+                    $('diagnosisMatches').innerHTML = (res.codes || []).map(function (c) { return '<li><button type="button" class="btn-quiet btn-small" data-code="' + esc(c.code) + '" data-title="' + esc(c.title) + '">' + esc(c.code + ' · ' + c.title) + '</button></li>'; }).join('');
+                }).catch(function () { $('diagnosisMatches').textContent = 'Diagnosis search is unavailable.'; });
+            }, 180);
+        });
+        $('diagnosisMatches').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-code]'); if (!b) return;
+            $('diagnosisCode').value = b.getAttribute('data-code'); HMS.showError($('diagnosisCode'), ''); dx.value = b.getAttribute('data-title');
+            $('diagnosisSelected').textContent = 'Selected ICD-10 code: ' + b.getAttribute('data-code') + ' · ' + b.getAttribute('data-title'); $('diagnosisMatches').innerHTML = ''; keepDraft();
+        });
+
+        function keepDraft() {
+            if (locked) return;
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(function () {
+                F.saveDraft(clinicalData()).then(function (res) {
+                    if (!locked) $('draftHint').textContent = res.ok ? 'Draft saved' : 'Draft not saved';
+                    if (!res.ok && res.errors) Object.keys(res.errors).forEach(function (k) { if ($(k)) HMS.showError($(k), res.errors[k]); });
+                });
+            }, 400);
+        }
+        [dx, notes, treatment, followup].forEach(function (el) { el.addEventListener('input', keepDraft); el.addEventListener('change', keepDraft); });
+
+        var checks = {
+            dx: function () {
+                var v = dx.value.trim();
+                if (!v) return 'Add the diagnosis before completing.';
+                if (v.replace(/[^\p{L}]/gu, '').length < 3) return 'The diagnosis is too short.';
+                return '';
+            },
+            notes: function () {
+                return notes.value.trim().length < 10 ? 'Write a short note, at least 10 characters.' : '';
+            }
+        };
+        HMS.watch(dx, checks.dx);
+        HMS.watch(notes, checks.notes);
+
+        /* ---------- Attachments ---------- */
+        var MAX_FILES = 6, MAX_BYTES = 5 * 1024 * 1024;
+        var TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+        var files = [];         // { file, url, shot }
+
+        /* Attachments are kept in this browser (IndexedDB), by record number, so they are still here after a refresh. */
+        var adb = null;
+        function openDb(cb) {
+            try {
+                var r = indexedDB.open('fa_attach', 1);
+                r.onupgradeneeded = function () { r.result.createObjectStore('files', { keyPath: 'key' }).createIndex('rec', 'rec'); };
+                r.onsuccess = function () { adb = r.result; cb(); };
+                r.onerror = function () { cb(); };
+            } catch (e) { cb(); }
+        }
+        function keyOf(f) { return patient.rec + '|' + f.name + '|' + f.size; }
+        function keep(x) {
+            if (!adb) return;
+            try { adb.transaction('files', 'readwrite').objectStore('files').put({ key: keyOf(x.file), rec: patient.rec, file: x.file, shot: x.shot, at: x.at.getTime() }); } catch (e) {}
+        }
+        function drop(x) {
+            if (!adb) return;
+            try { adb.transaction('files', 'readwrite').objectStore('files').delete(keyOf(x.file)); } catch (e) {}
+        }
+        function restore() {
+            if (!adb) { draw(); return; }
+            try {
+                var q = adb.transaction('files').objectStore('files').index('rec').getAll(patient.rec);
+                q.onsuccess = function () {
+                    q.result.sort(function (a, b) { return a.at - b.at; }).forEach(function (r) {
+                        files.push({ file: r.file, url: r.file.type.indexOf('image/') === 0 ? URL.createObjectURL(r.file) : '', shot: r.shot, at: new Date(r.at) });
+                    });
+                    draw();
+                };
+                q.onerror = draw;
+            } catch (e) { draw(); }
+        }
+
+        function size(b) { return b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB'; }
+        function problem(t) { var e = $('attError'); e.textContent = t; e.classList.toggle('show', !!t); }
+
+        function add(list, shot) {
+            var errors = [];
+            [].forEach.call(list, function (f) {
+                if (files.length >= MAX_FILES) { errors.push('Only ' + MAX_FILES + ' attachments are allowed.'); return; }
+                if (TYPES.indexOf(f.type) < 0) { errors.push(f.name + ' is not a photo or PDF.'); return; }
+                if (f.size === 0) { errors.push(f.name + ' is empty.'); return; }
+                if (f.size > MAX_BYTES) { errors.push(f.name + ' is larger than 5 MB.'); return; }
+                if (files.some(function (x) { return x.file.name === f.name && x.file.size === f.size; })) { errors.push(f.name + ' is already attached.'); return; }
+                var item = { file: f, url: f.type.indexOf('image/') === 0 ? URL.createObjectURL(f) : '', shot: !!shot, at: new Date() };
+                files.push(item); keep(item);
+            });
+            problem(errors.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' '));
+            draw();
+        }
+
+        function draw() {
+            $('attCount').textContent = files.length ? '(' + files.length + ')' : '';
+            $('files').innerHTML = files.map(function (x, i) {
+                var thumb = x.url
+                    ? '<img src="' + x.url + '" alt="">'
+                    : '<span class="pdf"><i data-i="file-earmark-pdf-fill"></i></span>';
+                var when = x.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                return '<li class="file"><span class="thumb">' + thumb + '</span>' +
+                       '<span class="meta"><span class="fn">' + esc(x.file.name) + '</span>' +
+                       '<span class="muted">' + (x.shot ? 'Photo' : (x.file.type === 'application/pdf' ? 'PDF' : 'Image')) + ' · ' + size(x.file.size) + ' · added ' + when + '</span></span>' +
+                       (locked ? '' : '<button class="icon-btn" type="button" data-rm="' + i + '" aria-label="Remove ' + esc(x.file.name) + '"><i data-i="x-lg"></i></button>') +
+                       '</li>';
+            }).join('');
+            HMS.paint($('files'));
+            $('attachBar').hidden = locked;
+            if (locked && !files.length) $('files').innerHTML = '<li class="empty-line">No attachments.</li>';
+        }
+
+        $('pickFile').addEventListener('click', function () { $('fileIn').click(); });
+        $('pickPhoto').addEventListener('click', function () { $('photoIn').click(); });
+        $('fileIn').addEventListener('change', function () { add(this.files, false); this.value = ''; });
+        $('photoIn').addEventListener('change', function () { add(this.files, true); this.value = ''; });
+        $('files').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-rm]');
+            if (!b || locked) return;
+            var x = files.splice(Number(b.getAttribute('data-rm')), 1)[0];
+            if (x.url) URL.revokeObjectURL(x.url);
+            drop(x);
+            problem('');
+            draw();
+        });
+
+        /* ---------- Complete and lock ---------- */
+        function complete() {
+            var first = null;
+            Object.keys(checks).forEach(function (k) {
+                var el = $(k);
+                if (!HMS.showError(el, checks[k]()) && !first) first = el;
+            });
+            if (first) { first.focus(); return; }
+
+            clearTimeout(saveTimer);
+            var data = clinicalData();
+            data.dx = dx.value.trim(); data.notes = notes.value.trim(); data.treatment = treatment.value.trim();
+            $('complete').disabled = true; $('completeBottom').disabled = true;
+            F.complete(data).then(function (res) {          // the server saves the consultation first, then the page locks
+                $('complete').disabled = false; $('completeBottom').disabled = false;
+                if (res.ok) { lock(data); return; }
+                var errs = res.errors || {};                // a rule the server checked again
+                Object.keys(errs).forEach(function (k) { if ($(k)) HMS.showError($(k), errs[k]); });
+            });
+        }
+
+        function lock(data) {
+            locked = true;
+            [dx, notes, treatment].concat(vitalIds.map(function (id) { return $(id); })).forEach(function (el) { el.readOnly = true; });
+            followup.disabled = true;
+            problem('');
+            draw();
+
+            var t = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            $('lockedText').textContent = 'Completed at ' + t + ' with ' + files.length + (files.length === 1 ? ' attachment' : ' attachments') + '. This record is now locked. Corrections are added as dated addenda.';
+            $('locked').hidden = false;
+            $('pSmall').textContent = 'Completed';
+            $('pTags').firstChild.textContent = 'Completed';
+            clearInterval(clock);
+            $('timer').textContent = 'Completed at ' + t;
+            $('status').textContent = 'Completed';
+            $('status').className = 'chip ok';
+            $('complete').hidden = true;
+            $('completeBottom').hidden = true;
+            $('draftHint').textContent = 'Locked';
+
+            $('sumWhen').textContent = t;
+            $('sumList').innerHTML =
+                '<div><dt>Patient</dt><dd>' + esc(patient.who) + '</dd></div>' +
+                '<div><dt>Diagnosis</dt><dd>' + esc(data.dx) + '</dd></div>' +
+                '<div><dt>Treatment</dt><dd>' + (data.treatment ? esc(data.treatment) : 'None recorded') + '</dd></div>' +
+                '<div><dt>Follow-up</dt><dd>' + (data.followup ? 'In ' + esc(data.followup) : 'Not needed') + '</dd></div>' +
+                '<div><dt>Attachments</dt><dd>' + files.length + '</dd></div>';
+            $('summary').hidden = false;
+
+            if (!F.waiting().length) $('callAfter').hidden = true;      // the room is already free on the workspace and the waiting room
+            $('locked').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        $('complete').addEventListener('click', complete);
+        $('completeBottom').addEventListener('click', complete);
+        $('callAfter').addEventListener('click', function () { F.callNext().then(function (r) { if (r.ok) location.reload(); }); });
+        $('print').addEventListener('click', function () { window.print(); });
+
+
+        /* ---------- Prescription: saved by the server, dispensed by the pharmacist ---------- */
+        (function () {
+            var rows = [{ medId: '', dosage: '', days: '', qty: '' }];
+            function today() { return HMS.today(); }
+            function medOptions(sel) {
+                return '<option value="">Choose a medicine</option>' + F.meds.load().filter(function (m) { return m.exp >= today(); }).map(function (m) {
+                    return '<option value="' + m.id + '"' + (String(sel) === String(m.id) ? ' selected' : '') + '>' + esc(m.name) + ' ' + esc(m.strength) + ' (' + m.qty + ' in stock)</option>';
+                }).join('');
+            }
+            function readRows() {
+                Array.prototype.forEach.call($('rxRows').querySelectorAll('.rx-row'), function (el, i) {
+                    rows[i] = { medId: el.querySelector('.rx-m').value, dosage: el.querySelector('.rx-d').value,
+                                days: el.querySelector('.rx-n').value, qty: el.querySelector('.rx-q').value };
+                });
+            }
+            function draw() {
+                $('rxRows').innerHTML = rows.map(function (r, i) {
+                    return '<div class="rx-row" style="display:grid;grid-template-columns:2fr 2fr 70px 70px auto;gap:6px;margin-bottom:8px">' +
+                        '<select class="rx-m" aria-label="Medicine">' + medOptions(r.medId) + '</select>' +
+                        '<input class="rx-d" type="text" maxlength="80" placeholder="1 tablet, 3 times a day" aria-label="Dose" value="' + esc(r.dosage) + '">' +
+                        '<input class="rx-n" type="text" inputmode="numeric" placeholder="Days" aria-label="Days" value="' + esc(r.days) + '">' +
+                        '<input class="rx-q" type="text" inputmode="numeric" placeholder="Qty" aria-label="Quantity" value="' + esc(r.qty) + '">' +
+                        '<button class="btn-quiet btn-small" type="button" data-rx-del="' + i + '" aria-label="Remove this medicine"' + (rows.length === 1 ? ' disabled' : '') + '>&times;</button></div>';
+                }).join('');
+                var mine = F.rx().filter(function (r) { return r.pid === patient.pid && r.issued.slice(0, 10) === today(); });
+                $('rxHint').textContent = mine.length ? mine.length + ' sent today' : '';
+                $('rxSent').innerHTML = mine.map(function (r) {
+                    var chip = r.status === 'Dispensed' ? '<span class="chip ok">Dispensed</span>' : r.status === 'Cancelled' ? '<span class="chip mute">Cancelled</span>' : '<span class="chip warn">Waiting for the pharmacy</span>';
+                    return '<li><span class="txt"><span class="nm">' + r.items.map(function (i) { return esc(i.med) + ' x ' + i.qty; }).join(', ') + '</span></span>' + chip +
+                           '<a class="btn-quiet btn-small" href="/api/prescriptions/' + encodeURIComponent(r.id) + '/pdf?download=1" download><i data-i="file-earmark-pdf-fill"></i> Download PDF</a>' +
+                           (r.status === 'Issued' ? '<button class="btn-quiet btn-small" type="button" data-rx-cancel="' + r.id + '">Cancel</button>' : '') + '</li>';
+                }).join('');
+                HMS.paint($('rxCard'));
+            }
+            var pending = null;                       // the medicines that triggered an allergy warning
+            function hideWarn() { pending = null; $('rxWarn').hidden = true; $('rxReason').value = ''; $('rxWarnError').textContent = ''; $('rxWarnError').classList.remove('show'); }
+            function warnError(text) { $('rxWarnError').textContent = text; $('rxWarnError').classList.toggle('show', !!text); }
+            function showWarn(clashes, items) {
+                pending = items;
+                $('rxWarnList').innerHTML = '';
+                clashes.forEach(function (c) { var li = document.createElement('li'); li.textContent = c.medicine + ' clashes with the allergy: ' + c.allergy; $('rxWarnList').appendChild(li); });
+                warnError('');
+                $('rxWarn').hidden = false;
+                $('rxReason').focus();
+            }
+            $('rxCard').addEventListener('input', function (e) { readRows(); if (e.target.closest('.rx-row')) hideWarn(); });
+            $('rxCard').addEventListener('click', function (e) {
+                var b = e.target.closest('button');
+                if (!b) return;
+                readRows(); $('rxError').textContent = '';
+                if (b.id === 'rxAdd') { hideWarn(); if (rows.length < 8) { rows.push({ medId: '', dosage: '', days: '', qty: '' }); draw(); } }
+                else if (b.hasAttribute('data-rx-del')) { hideWarn(); rows.splice(Number(b.getAttribute('data-rx-del')), 1); draw(); }
+                else if (b.id === 'rxWarnBack') { hideWarn(); }
+                else if (b.id === 'rxOverride') {
+                    var reason = $('rxReason').value.trim();
+                    if (reason.length < 5) { warnError('Write the reason first (at least 5 characters).'); $('rxReason').focus(); return; }
+                    b.disabled = true;
+                    F.prescribe(patient.id, pending, { reason: reason }).then(function (res) {
+                        b.disabled = false;
+                        if (res.ok) { rows = [{ medId: '', dosage: '', days: '', qty: '' }]; hideWarn(); }
+                        else warnError(res.error);
+                        draw();
+                    });
+                }
+                else if (b.hasAttribute('data-rx-cancel')) { b.disabled = true; F.cancelRx(b.getAttribute('data-rx-cancel')).then(function () { draw(); }); }
+                else if (b.id === 'rxIssue') {
+                    var items = rows.filter(function (r) { return r.medId || r.dosage || r.days || r.qty; });
+                    if (!items.length) { $('rxError').textContent = 'Add at least one medicine.'; return; }
+                    b.disabled = true;
+                    F.prescribe(patient.id, items).then(function (res) {
+                        b.disabled = false;
+                        if (res.ok) { rows = [{ medId: '', dosage: '', days: '', qty: '' }]; $('rxError').textContent = ''; hideWarn(); }
+                        else if (res.allergy) showWarn(res.allergy, items);
+                        else $('rxError').textContent = res.error;
+                        draw();
+                    });
+                }
+            });
+            F.on(function () { if (!document.activeElement || !$('rxCard').contains(document.activeElement)) draw(); });
+            draw();
+            F.pullPharmacy(true);
+        })();
+        HMS.paint(document.body);
+        draw();
+        openDb(restore);
+    });
+</script>
+</body>
+</html>

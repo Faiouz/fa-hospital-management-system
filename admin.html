@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin workspace - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/notify.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top">
+            <a class="hub-brand" href="index.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <span class="dr-me" id="me">
+                    <span class="av" id="av">AD</span>
+                    <span class="who"><strong id="meName">Admin</strong><span>Administrator</span></span>
+                </span>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+        <h1 class="hub-hello" id="hello">Welcome</h1>
+        <p class="dr-glance" id="glance"></p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide dr-main">
+
+    <!-- What needs the administrator's attention right now -->
+    <section class="now-cap" aria-labelledby="attnH">
+        <div class="now-l">
+            <svg class="now-ecg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M0 36H96L106 28L116 44L130 8L144 36H300"/>
+            </svg>
+            <small id="attnSmall">Needs attention</small>
+            <span class="num" id="attnNum"></span>
+        </div>
+        <div class="now-r">
+            <h2 class="now-name" id="attnH" style="font-size:1.5rem">Needs attention</h2>
+            <ul class="attn" id="attn"></ul>
+            <div class="up-next" id="quick">
+                <span class="lbl">Quick actions</span>
+                <a class="btn-quiet btn-small" href="patient-new.html"><i data-i="plus-lg"></i> Add patient</a>
+                <a class="btn-quiet btn-small" href="staff-new.html"><i data-i="plus-lg"></i> Add staff</a>
+                <a class="btn-quiet btn-small" href="appointments.html"><i data-i="calendar2-check-fill"></i> Book appointment</a>
+                <a class="btn-quiet btn-small" href="audit.html"><i data-i="shield-check"></i> Audit log</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- The eight modules -->
+    <nav class="dr-caps two" id="caps" aria-label="Hospital modules"></nav>
+
+    <div class="dr-grid even">
+
+        <section class="card" aria-labelledby="todayH">
+            <div class="card-h"><h2 id="todayH">Hospital today</h2><a href="reports.html">Charts and reports</a></div>
+            <ul class="rows board" id="board"></ul>
+        </section>
+
+        <section class="card" aria-labelledby="docH">
+            <div class="card-h"><h2 id="docH">Doctors</h2><a href="staff.html">All staff</a></div>
+            <ul class="rows" id="docs"></ul>
+        </section>
+
+    </div>
+
+    <p class="dr-foot">
+        Demo data. <button class="linklike" id="reset" type="button">Reset the demo data</button>
+    </p>
+</main>
+
+<script src="static/auth.js"></script>
+<script src="static/notify.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;                       // app.js already sent them to the login page
+
+        var F = HMS.flow;
+        var $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+        function when(iso) { return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+
+        /* ---- Header ---- */
+        var h = new Date().getHours();
+        $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + u.first;
+        $('meName').textContent = u.first + ' ' + u.last;
+        $('av').textContent = (u.first[0] + u.last[0]).toUpperCase();
+        var today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        var tools = [
+            ['patients.html',     'people-fill',          'Patients',      'Find, register and update'],
+            ['staff.html',        'person-badge-fill',    'Staff',         'Everyone who works here'],
+            ['appointments.html', 'calendar2-check-fill', 'Appointments',  'Book visits'],
+            ['bookings.html',     'clock-history',        'Booked visits', 'View and cancel'],
+            ['consultation.html', 'clipboard2-pulse-fill','Consultation',  'Notes and diagnosis'],
+            ['lab.html',          'droplet-half',         'Laboratory',    'Test requests and results'],
+            ['pharmacy.html',     'capsule-pill',         'Pharmacy',      'Stock and dispensing'],
+            ['billing.html',      'receipt',              'Billing',       'Invoices and payments']
+        ];
+        $('caps').innerHTML = tools.map(function (t) {
+            return '<a class="cap" href="' + t[0] + '"><span class="cap-l"><i data-i="' + t[1] + '"></i></span>' +
+                   '<span class="cap-r"><span class="txt"><strong>' + t[2] + '</strong><small>' + t[3] + '</small></span></span></a>';
+        }).join('');
+
+        function render() {
+            var visits = F.visits(), waiting = F.waiting(), cur = F.current();
+            var meds = F.meds.load(), labs = F.labs.load(), invs = F.invoice.load().filter(function (i) { return i.status === 'Unpaid' || i.status === 'Part paid'; });
+            var due = invs.reduce(function (x, i) { return x + i.balance; }, 0);
+            var patients = F.patients.load(), staff = F.staff.load();
+            var expired = meds.filter(function (m) { return m.exp < HMS.today(); });
+            var low = meds.filter(function (m) { return m.exp >= HMS.today() && m.qty <= m.reorder; });
+            var abnormal = labs.filter(function (l) { return l.stage === 4 && l.abnormal; });
+            var inProgress = labs.filter(function (l) { return l.stage < 4; }).length;
+            var ready = labs.filter(function (l) { return l.stage === 4; }).length;
+            var notDone = visits.filter(function (v) { return v.incomplete; });
+            var longest = waiting.length * F.MINUTES_PER_VISIT;
+            var upcoming = HMS.bookings.load().filter(function (b) { return b.date > HMS.today(); }).length;
+            var doctors = staff.filter(function (s) { return s.role === 'Doctor'; });
+
+            $('glance').textContent = today + ' · ' + plural(visits.length, 'patient', 'patients') + ' booked today, ' + waiting.length + ' waiting';
+
+            /* ---- Needs attention: worst first ---- */
+            var items = [];
+            expired.forEach(function (m) { items.push({ tone: 'bad', tag: 'Expired', text: m.name + ' ' + m.strength, sub: 'Expired on ' + when(m.exp) + '. Remove it from stock.', href: 'pharmacy.html' }); });
+            abnormal.forEach(function (l) { items.push({ tone: 'bad', tag: 'Abnormal', text: l.test + ', ' + l.who, sub: 'The doctor has been notified.', href: 'lab.html' }); });
+            low.forEach(function (m) { items.push({ tone: 'warn', tag: 'Low stock', text: m.name + ' ' + m.strength, sub: m.qty + ' left, reorder at ' + m.reorder + '.', href: 'pharmacy.html' }); });
+            if (longest >= 30) items.push({ tone: 'warn', tag: 'Waiting', text: 'Waiting time is about ' + longest + ' minutes', sub: plural(waiting.length, 'patient is', 'patients are') + ' in the queue.', href: 'queue.html' });
+            if (notDone.length) items.push({ tone: 'warn', tag: 'Notes', text: plural(notDone.length, 'consultation is', 'consultations are') + ' not completed', sub: notDone.map(function (v) { return v.who; }).join(', '), href: 'consultation.html' });
+            doctors.forEach(function (d) { if (d.on && F.onLeave(d)) items.push({ tone: 'warn', tag: 'On leave', text: d.name + ' is on leave', sub: 'Send new bookings to another doctor.', href: 'staff.html' }); });
+            if (due > 0) items.push({ tone: 'mute', tag: 'Unpaid', text: F.money(due) + ' is due on ' + (invs.length === 1 ? invs[0].no : invs.length + ' invoices'), sub: invs.length === 1 ? 'Total ' + F.money(invs[0].total) + ', paid ' + F.money(invs[0].paid) + '.' : 'Open invoices need payment.', href: 'billing.html' });
+
+            $('attnNum').textContent = items.length ? items.length : 'Clear';
+            $('attnSmall').textContent = items.length ? (items.length === 1 ? 'Thing to check' : 'Things to check') : 'All good';
+            var shown = items.slice(0, 5);
+            $('attn').innerHTML = items.length
+                ? shown.map(function (i) {
+                    return '<li><a href="' + i.href + '"><span class="chip ' + i.tone + '">' + i.tag + '</span>' +
+                           '<span class="txt"><span class="nm">' + esc(i.text) + '</span><span class="why">' + esc(i.sub) + '</span></span></a></li>';
+                  }).join('') + (items.length > shown.length ? '<li class="more">and ' + (items.length - shown.length) + ' more</li>' : '')
+                : '<li class="calm">Stock, laboratory, billing and the waiting room are all in order.</li>';
+
+            /* ---- Hospital today ---- */
+            var rows = [
+                ['Waiting room', cur ? F.ticket(cur.ticket) + ' in the room · ' + waiting.length + ' waiting' : 'Room is free · ' + waiting.length + ' waiting',
+                    longest >= 30 ? '<span class="chip warn">About ' + longest + ' min</span>' : (waiting.length ? '<span class="chip ok">About ' + longest + ' min</span>' : '')],
+                ['Appointments', plural(visits.length, 'visit', 'visits') + ' today · ' + plural(upcoming, 'booking', 'bookings') + ' coming up',
+                    '<span class="chip mute">' + F.seen().length + ' seen</span>'],
+                ['Laboratory', inProgress + ' in progress · ' + ready + ' results ready',
+                    abnormal.length ? '<span class="chip bad">' + abnormal.length + ' abnormal</span>' : ''],
+                ['Pharmacy', plural(meds.length, 'medicine', 'medicines') + ' in stock',
+                    (low.length ? '<span class="chip warn">' + low.length + ' low</span>' : '') + (expired.length ? '<span class="chip bad">' + expired.length + ' expired</span>' : '')],
+                ['Billing', (invs.length ? invs.length + ' open · ' : '') + (due > 0 ? F.money(due) + ' due' : 'all paid'),
+                    due > 0 ? '<span class="chip mute">Open</span>' : '<span class="chip ok">Paid</span>'],
+                ['Patients', plural(patients.length, 'patient', 'patients') + ' registered',
+                    '<span class="chip mute">' + patients.filter(function (p) { return p.status !== 'Inactive'; }).length + ' active</span>'],
+                ['Staff', plural(staff.length, 'person', 'people') + ' · ' + plural(doctors.length, 'doctor', 'doctors'),
+                    '<span class="chip mute">' + staff.filter(function (s) { return s.on; }).length + ' active</span>']
+            ];
+            $('board').innerHTML = rows.map(function (r) {
+                return '<li><span class="txt"><span class="nm">' + r[0] + '</span><span class="why">' + esc(r[1]) + '</span></span><span class="chips">' + r[2] + '</span></li>';
+            }).join('');
+
+            /* ---- Doctors ---- */
+            $('docs').innerHTML = doctors.length ? doctors.map(function (d) {
+                var state = !d.on ? '<span class="chip mute">Inactive</span>' : F.onLeave(d) ? '<span class="chip warn">On leave</span>' : '<span class="chip ok">Available</span>';
+                var ini = d.name.replace(/^Dr\.\s*/, '').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+                return '<li><span class="mini-av">' + ini + '</span><span class="txt"><span class="nm">' + esc(d.name) + '</span><span class="why">' + esc(d.id) + (d.specialty ? ' · ' + esc(d.specialty) : '') + '</span></span>' + state + '</li>';
+            }).join('') : '<li class="empty-line">No doctors yet. Add one from Staff.</li>';
+
+            HMS.paint(document.body);
+        }
+
+        $('reset').addEventListener('click', function () { F.reset(); });
+        F.on(render);
+        render();
+    })();
+</script>
+</body>
+</html>

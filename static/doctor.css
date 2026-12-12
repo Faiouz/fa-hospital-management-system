@@ -1,0 +1,257 @@
+/* ==========================================================
+   Doctor workspace (doctor.html)
+   Builds on app.css: same sage palette, same capsule shape.
+   One memorable object: the "now serving" capsule.
+   ========================================================== */
+
+.shell.wide { max-width: 1120px; }
+
+/* ---------- Top band ---------- */
+.dr-band { padding-bottom: 150px; }
+.dr-me {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: rgba(255, 255, 255, .14); border-radius: 999px;
+    padding: 6px 18px 6px 6px; color: #fff;
+}
+.dr-me .av {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--surface); color: var(--accent-text);
+    display: grid; place-items: center; font-weight: 700; font-size: .9rem;
+}
+.dr-me .who { display: flex; flex-direction: column; line-height: 1.2; }
+.dr-me .who strong { font-size: .95rem; }
+.dr-me .who span { font-size: .8rem; opacity: .8; }
+.dr-top-right { display: flex; align-items: center; gap: 10px; }
+.dr-glance { font-size: 1.1rem; opacity: .92; margin: 0; }
+
+.dr-main { position: relative; margin-top: -108px; }
+
+/* ---------- Now serving capsule ---------- */
+.now-cap {
+    display: grid; grid-template-columns: 230px minmax(0, 1fr);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 44px; overflow: hidden;
+    box-shadow: 0 18px 40px rgba(11, 15, 12, .18);
+}
+.now-l {
+    position: relative; overflow: hidden; color: #fff;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    padding: 28px 28px 28px 40px;
+    background: linear-gradient(180deg, #1fa24f 0%, #17803f 55%, #0f5a2e 100%);
+}
+.now-l small { font-size: .9rem; opacity: .9; position: relative; }
+.now-l .num {
+    font-family: var(--serif); font-weight: 700; font-size: 3.4rem; line-height: 1.05;
+    letter-spacing: -0.02em; position: relative;
+}
+.now-l .timer { font-variant-numeric: tabular-nums; font-size: .95rem; opacity: .9; position: relative; margin-top: 6px; }
+.now-ecg { position: absolute; left: 0; right: 0; bottom: 14px; width: 100%; height: 56px; opacity: .55; }
+.now-ecg path {
+    fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1; animation: ecg-draw 1.8s .3s ease-out forwards;
+}
+@keyframes ecg-draw { to { stroke-dashoffset: 0; } }
+
+.now-r { padding: 28px 36px 22px 34px; display: flex; flex-direction: column; min-width: 0; }
+.now-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.now-name { font-family: var(--serif); font-size: clamp(1.7rem, 3.2vw, 2.3rem); font-weight: 700; letter-spacing: -0.015em; margin: 0 0 2px; }
+.now-meta { color: var(--muted); margin: 0; }
+.now-reason { margin: 10px 0 0; font-size: 1.05rem; }
+.now-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+.up-next {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line);
+}
+.up-next .lbl { color: var(--muted); font-size: .92rem; }
+.up-next .nm { font-weight: 600; }
+.up-next .eta { color: var(--muted); margin-left: auto; font-size: .92rem; }
+
+/* ---------- Two columns under the capsule ---------- */
+.dr-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
+.dr-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+
+.card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 28px;
+    padding: 24px 26px; box-shadow: 0 8px 22px rgba(11, 15, 12, .06);
+}
+.card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.card-h h2 { font-size: 1.2rem; font-weight: 700; margin: 0; }
+.card-h a { font-weight: 600; font-size: .92rem; text-decoration: none; color: var(--accent-text); }
+.card-h a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.card-h .sub { color: var(--muted); font-size: .92rem; }
+
+/* ---------- Schedule timeline (a real sequence, so it gets a rail) ---------- */
+.tl { list-style: none; margin: 0; padding: 0; position: relative; }
+.tl::before { content: ""; position: absolute; left: 78px; top: 18px; bottom: 18px; width: 2px; background: var(--line); }
+.tl li {
+    position: relative; display: grid; grid-template-columns: 56px 22px minmax(0, 1fr) auto;
+    align-items: center; gap: 0 12px; padding: 11px 10px 11px 0; border-radius: 18px;
+}
+.tl li.is-now { background: var(--mint); padding-left: 0; }
+.tl .t { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; padding-left: 8px; }
+.tl .pt { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid #b9c7bd; justify-self: center; align-self: center; position: relative; z-index: 1; }
+.tl li.is-done .pt { background: #b9c7bd; }
+.tl li.is-wait .pt { border-color: var(--sage); }
+.tl li.is-now .pt { background: var(--sage); border-color: var(--sage); box-shadow: 0 0 0 4px rgba(23, 128, 63, .2); }
+.tl .nm { font-weight: 600; display: block; }
+.tl .why { color: var(--muted); font-size: .9rem; display: block; }
+.tl li.is-done .nm { color: var(--muted); font-weight: 500; }
+
+/* ---------- Workspace capsules (compact version of .cap) ---------- */
+.dr-caps { display: flex; flex-direction: column; gap: 12px; }
+.dr-caps .cap { min-height: 72px; box-shadow: 0 6px 16px rgba(11, 15, 12, .08); }
+.dr-caps .cap-l { flex-basis: 76px; font-size: 1.5rem; }
+.dr-caps .cap-r { padding: 0 18px 0 18px; flex-direction: row; align-items: center; gap: 12px; }
+.dr-caps .cap-r .txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.dr-caps .cap-r strong { font-size: 1.05rem; }
+.dr-caps .cap-r small { font-size: .85rem; }
+.cap-n {
+    min-width: 30px; height: 30px; padding: 0 10px; border-radius: 999px;
+    display: inline-grid; place-items: center; font-weight: 700; font-size: .88rem;
+    background: var(--mint); color: var(--accent-text); font-variant-numeric: tabular-nums;
+}
+.cap-n.alert { background: #fbefd7; color: #8a5a12; }
+
+/* ---------- Lab list ---------- */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.rows li:last-child { border-bottom: 0; padding-bottom: 0; }
+.rows li:first-child { padding-top: 0; }
+.rows .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rows .nm { font-weight: 600; }
+.rows .why { color: var(--muted); font-size: .9rem; }
+.empty-line { color: var(--muted); margin: 0; }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 960px) {
+    .dr-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+    .dr-band { padding-bottom: 130px; }
+    .hub-brand, .signout { white-space: nowrap; }
+    .dr-me { padding-right: 6px; }
+    .dr-me .who { display: none; }
+    .dr-glance { font-size: 1rem; }
+    .now-ecg { bottom: 0; height: 26px; }
+    .now-cap { grid-template-columns: 1fr; border-radius: 32px; }
+    .now-l { padding: 22px 26px 44px; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+    .now-l .num { font-size: 2.6rem; }
+    .now-l .timer { margin: 0; }
+    .now-r { padding: 22px 22px 20px; }
+    .up-next .eta { margin-left: 0; width: 100%; }
+    .card { padding: 20px 18px; border-radius: 24px; }
+    .tl::before { left: 67px; }
+    .tl li { grid-template-columns: 46px 20px minmax(0, 1fr); }
+    .tl li .chip { grid-column: 3; justify-self: start; margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .now-ecg path { animation: none; stroke-dashoffset: 0; }
+}
+
+.card-h a { white-space: nowrap; }
+.card-h h2 { white-space: nowrap; }
+
+/* ---------- Profile chip, message, footer ---------- */
+a.dr-me { text-decoration: none; transition: background .15s ease; }
+a.dr-me:hover { background: rgba(255, 255, 255, .26); color: #fff; }
+a.dr-me:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.dr-note { margin: 20px 0 0; }
+.dr-foot { color: var(--muted); font-size: .88rem; margin: 28px 0 0; text-align: center; }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linklike:hover { color: var(--strong); }
+.now-name:focus { outline: none; }
+
+/* ---------- Profile page ---------- */
+.stack { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.week { list-style: none; margin: 0; padding: 0; }
+.week li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; }
+.week li + li { margin-top: 2px; }
+.week li.today { background: var(--mint); font-weight: 600; }
+.week .hrs { font-variant-numeric: tabular-nums; }
+.week .off { color: var(--muted); }
+
+/* ---------- Patient search and "call next anyway?" ---------- */
+.find .finder { max-width: none; margin: 0; height: 54px; box-shadow: 0 6px 16px rgba(11, 15, 12, .06); }
+.pres { margin-top: 10px; }
+.pres:empty { margin: 0; }
+.res-list { list-style: none; margin: 0; padding: 8px 10px; border-radius: 22px; }
+.res-list li + li { border-top: 1px solid var(--line); }
+.res-list a { display: flex; align-items: center; gap: 12px; padding: 10px 8px; color: var(--ink); text-decoration: none; border-radius: 14px; }
+.res-list a:hover { background: var(--mint); color: var(--ink); }
+.res-list .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.res-list .nm { font-weight: 600; }
+.res-list .why { color: var(--muted); font-size: .88rem; }
+.res-none { display: flex; flex-direction: column; gap: 2px; padding: 16px 20px; border-radius: 22px; }
+.up-next.is-confirm { background: #fbefd7; border: 0; border-radius: 22px; padding: 14px 18px; }
+.confirm { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; color: #6f470d; width: 100%; }
+.confirm > span:first-child { flex: 1 1 260px; }
+.confirm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- Consultation page ---------- */
+.area.short { min-height: 96px; }
+.card .field { margin-bottom: 20px; }
+.card .actions { margin-top: 4px; }
+.card-h .sub { font-size: .88rem; }
+.facts.plain { border-top: 0; margin: 0; padding-top: 0; }
+.facts.plain div { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.facts.plain div:last-child { border-bottom: 0; }
+.facts.plain dd { max-width: 65%; overflow-wrap: anywhere; }
+.side-btn { margin-top: 14px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.summary { margin-top: 24px; }
+#page > .now-cap { margin-top: 0; }
+#page > .dr-note { margin-bottom: 0; }
+@media print {
+    .topbar, .dr-note, #notesCard .actions, #attachBar, .side-btn, #hist, .dr-col:last-child .card { display: none !important; }
+    body.app { background: var(--surface); }
+    .card, .now-cap { box-shadow: none; }
+}
+
+/* ---------- Admin workspace ---------- */
+.dr-caps.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.dr-grid.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.attn { list-style: none; margin: 12px 0 0; padding: 0; }
+.attn li + li { border-top: 1px solid var(--line); }
+.attn a { display: flex; align-items: center; gap: 14px; padding: 11px 6px; color: var(--ink); text-decoration: none; border-radius: 14px; }
+.attn a:hover { background: var(--mint); color: var(--ink); }
+.attn .chip { min-width: 84px; text-align: center; }
+.attn .txt, .board .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.attn .nm { font-weight: 600; }
+.attn .why { color: var(--muted); font-size: .9rem; }
+.attn .more, .attn .calm { color: var(--muted); padding: 11px 6px; }
+.board li { align-items: center; }
+.board .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.mini-av { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--mint); color: var(--accent-text); display: grid; place-items: center; font-weight: 700; font-size: .85rem; }
+@media (max-width: 960px) { .dr-grid.even { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+    .dr-caps.two { grid-template-columns: 1fr; }
+    .attn a { flex-wrap: wrap; gap: 6px 12px; }
+}
+
+/* ---------- Reception workspace ---------- */
+.arrivals { list-style: none; margin: 12px 0 0; padding: 0; }
+.arrivals li { display: flex; align-items: center; gap: 14px; padding: 11px 6px; }
+.arrivals li + li { border-top: 1px solid var(--line); }
+.arrivals .when { min-width: 58px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-text); }
+.arrivals .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.arrivals .nm { font-weight: 600; }
+.arrivals .why { color: var(--muted); font-size: .9rem; }
+.arrivals .calm { color: var(--muted); padding: 11px 6px; }
+.res-list li { display: flex; align-items: center; gap: 8px; }
+.res-list li > a.res-a { flex: 1; min-width: 0; }
+.res-list .btn-quiet { padding: 6px 16px; color: var(--accent-text); background: var(--surface); border: 2px solid var(--line); }
+.res-list .btn-quiet:hover { background: var(--surface); border-color: var(--sage); }
+/* Pharmacist's list of prescriptions: with three buttons the row is wide, so the buttons may wrap under the patient's details. */
+#rxList li { flex-wrap: wrap; align-items: flex-start; }
+#rxList .txt { flex: 1 1 260px; }
+#rxList .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.queue-rows li { gap: 12px; }
+.queue-rows .ticket { min-width: 62px; }
+.queue-rows .eta { color: var(--muted); white-space: nowrap; font-size: .9rem; }
+.serving-line { color: var(--muted); margin: -6px 0 14px; font-size: .95rem; }
+@media (max-width: 720px) {
+    .arrivals li { flex-wrap: wrap; }
+    .queue-rows li { flex-wrap: wrap; row-gap: 8px; }
+    .queue-rows .txt { flex: 1 1 130px; min-width: 130px; }
+    .queue-rows .eta { margin-left: auto; }
+}

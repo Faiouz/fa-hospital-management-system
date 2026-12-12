@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Patients - Hospital Management System</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Admin Doctor Receptionist Billing Pharmacist">
+<a class="skip-link" href="#main">Skip to main content</a>
+<div role="main" id="main" tabindex="-1" class="shell">
+
+    <header class="topbar">
+        <a class="back" href="dashboard.html"><i data-i="arrow-left"></i> Home</a>
+        <a class="btn-main" id="addBtn" href="patient-new.html"><i data-i="plus-lg"></i> Add patient</a>
+    </header>
+
+    <h1 class="page-title">Patients</h1>
+    <p class="page-sub" id="count"></p>
+
+    <div class="note ok" id="msg" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <label class="finder">
+        <i data-i="search"></i>
+        <input id="q" type="search" placeholder="Search by name, ID or phone" aria-label="Search patients" autocomplete="off">
+    </label>
+
+    <div class="panel flush">
+        <table class="rows" id="table">
+            <thead>
+                <tr><th>ID</th><th>Name</th><th class="col-phone">Phone</th><th>Status</th><th class="col-act" id="actHead" hidden></th></tr>
+            </thead>
+            <tbody id="body"></tbody>
+        </table>
+
+        <div class="empty" id="empty" hidden>
+            <p class="empty-title" id="emptyTitle"></p>
+            <p>Check the spelling, or register them as a new patient.</p>
+            <a class="btn-main" href="patient-new.html">Add patient</a>
+        </div>
+    </div>
+
+</div>
+
+<script src="static/auth.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    HMS.flow.ready(function () {
+        var me = Auth.user();
+        var isAdmin = me && me.role === 'Admin';
+        var canAdd = me && (me.role === 'Admin' || me.role === 'Receptionist');   // reception registers and edits, but never deactivates or removes
+        var canEdit = canAdd;
+        var $ = function (id) { return document.getElementById(id); };
+
+        var patients = HMS.flow.patients.load();
+        var CHIP = { 'Active': 'ok', 'Follow-up': 'warn', 'New': 'sage', 'Inactive': 'mute' };
+        var asking = null;
+
+        $('addBtn').hidden = !canAdd;
+        $('actHead').hidden = !canEdit;
+        $('actHead').textContent = 'Actions';
+
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+        function actions(p) {
+            if (!canEdit) return '';
+            var edit = '<a class="btn-quiet btn-small" href="patient-edit.html?id=' + p.id + '"><i data-i="pencil"></i> Edit</a> ';
+            if (!isAdmin) return '<td class="col-act">' + edit + '</td>';
+            if (asking === p.id) {
+                return '<td class="col-act"><span class="ask">Remove ' + esc(p.name) + '?</span> ' +
+                       '<button class="btn-danger btn-small" data-do="yes" data-id="' + p.id + '" type="button">Yes, remove</button> ' +
+                       '<button class="btn-quiet btn-small" data-do="no" type="button">Keep</button></td>';
+            }
+            return '<td class="col-act">' + edit +
+                   '<button class="btn-quiet btn-small" data-do="toggle" data-id="' + p.id + '" type="button">' + (p.status === 'Inactive' ? 'Activate' : 'Deactivate') + '</button> ' +
+                   '<button class="btn-quiet btn-small danger" data-do="ask" data-id="' + p.id + '" type="button">Remove</button></td>';
+        }
+
+        function render() {
+            HMS.flow.patients.save(patients, true);
+            var active = patients.filter(function (p) { return p.status !== 'Inactive'; }).length;
+            $('count').textContent = patients.length + ' patients, ' + active + ' active';
+            $('body').innerHTML = patients.map(function (p) {
+                var miss = canEdit ? HMS.flow.missing(p).length : 0, edit = 'patient-edit.html?id=' + p.id;
+                var nameCell = canEdit ? '<a class="nm-link" style="color:inherit;text-decoration:none;font-weight:600" href="' + edit + '">' + esc(p.name) + '</a>' : esc(p.name);
+                if (miss && p.status !== 'Inactive') nameCell += ' <a class="chip warn" style="text-decoration:none;margin-left:6px" href="' + edit + '" title="Open the record to fill these in">' + miss + ' missing</a>';
+                return '<tr><td class="id">' + p.id + '</td><td class="nm">' + nameCell + '</td>' +
+                       '<td class="col-phone">' + p.phone + '</td>' +
+                       '<td><span class="chip ' + CHIP[p.status] + '">' + p.status + '</span></td>' + actions(p) + '</tr>';
+            }).join('');
+            filter();
+            HMS.paint($('body'));
+        }
+
+        function filter() {
+            var t = q.value.trim().toLowerCase(), d = HMS.digits(t), shown = 0;
+            [].forEach.call($('body').rows, function (r) {
+                var hit = !t || r.textContent.toLowerCase().indexOf(t) > -1 ||
+                          (d.length > 2 && HMS.digits(r.textContent).indexOf(d) > -1);
+                r.hidden = !hit;
+                if (hit) shown++;
+            });
+            $('table').hidden = shown === 0;
+            $('empty').hidden = shown !== 0;
+            $('emptyTitle').textContent = 'No patient matches "' + q.value.trim() + '"';
+            $('empty').querySelector('a').hidden = !canAdd;
+        }
+
+        var q = $('q');
+        q.addEventListener('input', filter);
+        var preset = new URLSearchParams(location.search).get('q');
+        if (preset) { q.value = preset; filter(); }
+
+        $('body').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-do]');
+            if (!b || !isAdmin) return;
+            var p = patients.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+            var act = b.getAttribute('data-do');
+            $('msg').hidden = true;
+            if (act === 'toggle') {
+                var from = p.status, to = from === 'Inactive' ? 'Active' : 'Inactive';
+                HMS.flow.setPatientStatus(p.id, to, from).then(function (res) {
+                    if (res.ok) {
+                        p.status = to;
+                        say(p.name + (to === 'Inactive' ? ' is inactive. The record is kept but no new visits can be booked.' : ' is active again.'));
+                    } else { say(res.error); }
+                    render();
+                });
+                return;
+            } else if (act === 'ask') { asking = p.id; }
+            else if (act === 'no') { asking = null; }
+            else if (act === 'yes') {
+                HMS.flow.removePatient(p.id).then(function (res) {
+                    if (res.ok) { patients = patients.filter(function (x) { return x !== p; }); say(p.name + ' was removed.'); }
+                    else { say(res.error); }
+                    asking = null;
+                    render();
+                });
+                return;
+            }
+            render();
+        });
+
+        render();
+    });
+</script>
+</body>
+</html>

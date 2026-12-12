@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lab desk - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/finance.css" rel="stylesheet">
+    <link href="static/lab.css" rel="stylesheet">
+    <link href="static/notify.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Lab">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top">
+            <a class="hub-brand" href="index.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <span class="dr-me">
+                    <span class="av" id="av">LT</span>
+                    <span class="who"><strong id="meName">Lab</strong><span>Laboratory technician</span></span>
+                </span>
+                <a class="signout" href="my-leave.html"><i data-i="calendar2-check-fill"></i> My leave</a>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+        <h1 class="hub-hello" id="hello">Welcome</h1>
+        <p class="dr-glance" id="glance"></p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide dr-main">
+
+    <!-- The next test to work on -->
+    <section class="now-cap" aria-labelledby="nxH">
+        <div class="now-l">
+            <svg class="now-ecg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M0 36H96L106 28L116 44L130 8L144 36H300"/>
+            </svg>
+            <small id="nxSmall">Tests open</small>
+            <span class="num" id="nxNum"></span>
+        </div>
+        <div class="now-r" id="nxBody"></div>
+    </section>
+
+    <div class="note ok dr-note" id="msg" role="status" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <div class="dr-grid">
+
+        <div class="dr-col">
+            <section class="card" aria-labelledby="fH">
+                <div class="card-h"><h2 id="fH">Today's tests</h2></div>
+                <div class="stats four">
+                    <div class="stat"><span class="k">Waiting</span><span class="v" id="sWait"></span></div>
+                    <div class="stat"><span class="k">Processing</span><span class="v warn" id="sProc"></span></div>
+                    <div class="stat"><span class="k">Results ready</span><span class="v ok" id="sDone"></span></div>
+                    <div class="stat"><span class="k">Abnormal</span><span class="v bad" id="sAbn"></span></div>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="wH">
+                <div class="card-h"><h2 id="wH">Work list</h2><span class="sub" id="wSub"></span></div>
+                <ul class="work" id="work"></ul>
+            </section>
+        </div>
+
+        <div class="dr-col">
+            <div class="find">
+                <label class="finder" for="pq">
+                    <i data-i="search"></i>
+                    <input id="pq" type="search" placeholder="Filter by test or patient" aria-label="Filter the work list by test or patient" autocomplete="off">
+                </label>
+            </div>
+
+            <nav class="dr-caps" id="caps" aria-label="Laboratory tools"></nav>
+
+            <section class="card" aria-labelledby="fuH">
+                <div class="card-h"><h2 id="fuH">Abnormal results</h2></div>
+                <ul class="rows fu" id="fu"></ul>
+            </section>
+        </div>
+    </div>
+
+    <p class="dr-foot">
+        Laboratory data is saved in the database.
+    </p>
+</main>
+
+<script src="static/auth.js"></script>
+<script src="static/notify.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;                       // app.js already sent them to the login page
+        var F = HMS.flow, $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+        var h = new Date().getHours();
+        $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + u.first;
+        $('meName').textContent = u.first + ' ' + u.last;
+        $('av').textContent = (u.first[0] + u.last[0]).toUpperCase();
+        var today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        /* stage 1 Requested, 2 Sample collected, 3 In analysis, 4 Result ready */
+        var STAGES = ['Requested', 'Sample collected', 'In analysis', 'Result ready'];
+        var openId = null, draft = { text: '', abn: false, val: '' };
+        function pipe(stage, label) {
+            var s = ''; for (var i = 1; i <= 4; i++) s += '<span' + (i <= stage ? ' class="on"' : '') + '></span>';
+            return '<div class="pipe" role="img" aria-label="' + label + '">' + s + '</div>';
+        }
+        function act(r) {
+            return r.stage === 1 ? '<button class="btn-main btn-small" type="button" data-step="collect" data-id="' + r.id + '"><i data-i="droplet"></i> Collect sample</button>'
+                 : r.stage === 2 ? '<button class="btn-main btn-small" type="button" data-step="start" data-id="' + r.id + '"><i data-i="play-circle"></i> Start analysis</button>'
+                 : r.stage === 3 && openId !== r.id ? '<button class="btn-quiet btn-small" type="button" data-open="' + r.id + '">Enter result</button>' : '';
+        }
+        function rangeText(g) {
+            var u = g.unit ? ' ' + g.unit : '';
+            if (g.low != null && g.high != null) return g.low + '\u2013' + g.high + u;
+            if (g.high != null) return 'up to ' + g.high + u;
+            if (g.low != null) return 'at least ' + g.low + u;
+            return '';
+        }
+        function flagChip(r) {                // the flag the server set; old results without a flag keep the old chips
+            if (r.flag) return '<span class="chip ' + (r.flag === 'Normal' ? 'ok' : 'bad') + '">' + esc(r.flag) + '</span>';
+            return r.abnormal ? '<span class="chip bad">Abnormal result</span>' : '<span class="chip ok">Result ready</span>';
+        }
+        function inputs(r) {                  // a test with a reference range: a number box; otherwise the old text and tick
+            if (r.range) {
+                return '<label for="rVal">Measured value (' + esc(r.range.unit) + ')</label>' +
+                       '<input class="form-control" id="rVal" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="' + esc(draft.val) + '">' +
+                       '<div class="sub">Reference for this patient: ' + esc(rangeText({ low: r.range.low, high: r.range.high, unit: r.range.unit })) + '. The system sets the flag.</div>' +
+                       '<div id="vErr" style="color:#a8352b" role="alert"></div>' +
+                       '<label for="rText">Note (optional)</label>' +
+                       '<textarea class="form-control" id="rText" rows="2" maxlength="2000">' + esc(draft.text) + '</textarea>' +
+                       '<div id="rErr" style="color:#a8352b" role="alert"></div>';
+            }
+            return '<label for="rText">Result</label><textarea class="form-control" id="rText" rows="3" maxlength="2000">' + esc(draft.text) + '</textarea>' +
+                   '<div id="rErr" style="color:#a8352b" role="alert"></div>' +
+                   '<label><input type="checkbox" id="rAbn"' + (draft.abn ? ' checked' : '') + '> Abnormal result</label> ';
+        }
+        function readDraft() {
+            draft = { text: $('rText').value, abn: $('rAbn') ? $('rAbn').checked : false, val: $('rVal') ? $('rVal').value : '' };
+            return { result: draft.text, abnormal: draft.abn, value: draft.val.trim() === '' ? null : draft.val.trim() };
+        }
+        function saved(res, btn) {
+            if (res.ok) {
+                openId = null;
+                var row = F.labs.load().filter(function (x) { return x.id === Number(btn.getAttribute('data-save')); })[0];
+                say(row && row.abnormal ? 'The abnormal result was saved. The doctor can see it now.' : 'The result was saved.');
+                render();
+            } else {
+                btn.disabled = false;
+                if ($('rErr')) $('rErr').textContent = (res.errors && res.errors.result) || '';
+                if ($('vErr')) $('vErr').textContent = (res.errors && res.errors.value) || '';
+            }
+        }
+
+        function resultForm(r) {
+            return '<div class="res-form" style="grid-column:1/-1"><div class="sub">' + esc(r.test) + '</div>' + inputs(r) +
+                   '<button class="btn-main btn-small" type="button" data-save="' + r.id + '">Save result</button> ' +
+                   '<button class="btn-quiet btn-small" type="button" data-cancel="1">Cancel</button></div>';
+        }
+
+        function render() {
+            if (openId && document.activeElement && (document.activeElement.id === 'rText' || document.activeElement.id === 'rVal')) return;   // do not disturb typing
+            var LAB = F.labs.load();
+            var open = LAB.filter(function (r) { return r.stage < 4; });
+            var wait = LAB.filter(function (r) { return r.stage === 1 || r.stage === 2; }), proc = LAB.filter(function (r) { return r.stage === 3; });
+            var done = LAB.filter(function (r) { return r.stage === 4; }), abn = done.filter(function (r) { return r.abnormal; });
+
+            $('glance').textContent = today + ' \u00b7 ' + (open.length ? plural(open.length, 'test', 'tests') + ' still open' : 'every test has a result');
+
+            /* ---- Hero: the next one to work on ---- */
+            var next = open.filter(function (r) { return r.stage < 3; })[0] || open[0];
+            $('nxNum').textContent = open.length || 'All clear';
+            $('nxSmall').textContent = open.length ? (open.length === 1 ? 'Test open' : 'Tests open') : 'Nothing waiting';
+            $('nxBody').innerHTML = next
+                ? '<p class="stage-t">' + (next.stage < 3 ? 'Next to work on' : 'Waiting for a result') + '</p>' +
+                  '<h2 class="now-name" id="nxH" style="font-size:1.6rem">' + esc(next.test) + '</h2>' +
+                  '<p class="next-who">' + esc(next.who) + ' \u00b7 ' + STAGES[next.stage - 1] + '</p>' + pipe(next.stage, STAGES[next.stage - 1]) +
+                  '<div class="now-actions">' + act(next) + '<a class="btn-quiet btn-small" href="lab.html"><i data-i="droplet-half"></i> Open laboratory</a></div>'
+                : '<h2 class="now-name" id="nxH" style="font-size:1.6rem">Nothing to process</h2><p class="next-who">Every request has a result. Good work.</p>' +
+                  '<div class="now-actions"><a class="btn-quiet btn-small" href="lab.html"><i data-i="droplet-half"></i> Open laboratory</a></div>';
+
+            /* ---- Figures ---- */
+            $('sWait').textContent = wait.length; $('sProc').textContent = proc.length; $('sDone').textContent = done.length; $('sAbn').textContent = abn.length;
+
+            /* ---- Work list (filterable) ---- */
+            var t = $('pq').value.trim().toLowerCase();
+            var items = LAB.filter(function (r) { return !t || (r.test + ' ' + r.who + ' ' + r.pid).toLowerCase().indexOf(t) > -1; })
+                .sort(function (a, b) { return a.stage - b.stage; });
+            $('wSub').textContent = plural(items.length, 'request', 'requests');
+            $('work').innerHTML = items.length ? items.map(function (r) {
+                var chip = r.stage < 4 ? '<span class="chip ' + (r.stage === 3 ? 'warn' : 'mute') + '">' + STAGES[r.stage - 1] + '</span>'
+                          : flagChip(r);
+                return '<li class="wk' + (r.abnormal && r.stage === 4 ? ' bad' : '') + '"><span class="txt"><span class="nm">' + esc(r.test) + '</span><span class="why">' + esc(r.who) + ' \u00b7 ' + esc(r.pid) + '</span></span>' +
+                       '<span class="acts">' + chip + act(r) + '</span>' + pipe(r.stage, STAGES[r.stage - 1]) +
+                       (r.stage === 3 && openId === r.id ? resultForm(r) : '') + '</li>';
+            }).join('') : '<li class="empty-line">' + (t ? 'No request matches "' + esc($('pq').value.trim()) + '".' : 'No test requests.') + '</li>';
+
+            /* ---- Abnormal results ---- */
+            $('fu').innerHTML = abn.length ? abn.map(function (r) {
+                return '<li><span class="txt"><span class="nm">' + esc(r.test) + '</span><span class="why">' + esc(r.who) + '</span></span><span class="chip bad">Doctor can see it</span></li>';
+            }).join('') : '<li class="empty-line">No abnormal results.</li>';
+
+            /* ---- Tools ---- */
+            var tools = [['lab.html', 'droplet-half', 'Laboratory', 'Test requests and results', open.length ? '<span class="cap-n alert">' + open.length + '</span>' : '']];
+            $('caps').innerHTML = tools.map(function (t) {
+                return '<a class="cap" href="' + t[0] + '"><span class="cap-l"><i data-i="' + t[1] + '"></i></span>' +
+                       '<span class="cap-r"><span class="txt"><strong>' + t[2] + '</strong><small>' + t[3] + '</small></span>' + t[4] + '</span></a>';
+            }).join('');
+
+            HMS.paint(document.body);
+        }
+
+        $('pq').addEventListener('input', render);
+        $('pq').addEventListener('keydown', function (e) { if (e.key === 'Escape') { this.value = ''; render(); } });
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('button');
+            if (!b) return;
+            if (b.hasAttribute('data-step')) {
+                b.disabled = true;
+                F.labStep(b.getAttribute('data-id'), b.getAttribute('data-step')).then(function (res) { if (res.ok) say('Saved.'); render(); });
+            } else if (b.hasAttribute('data-open')) {
+                openId = Number(b.getAttribute('data-open')); draft = { text: '', abn: false, val: '' }; render();
+                var t = $('rText'); if (t) t.focus();
+            } else if (b.hasAttribute('data-cancel')) {
+                openId = null; render();
+            } else if (b.hasAttribute('data-save')) {
+                var body = readDraft();
+                b.disabled = true;
+                F.labStep(b.getAttribute('data-save'), 'result', body).then(function (res) { saved(res, b); });
+            }
+        });
+
+        F.on(render);
+        render();
+        F.ready(function () { F.pullLabs(true); });
+    })();
+</script>
+</body>
+</html>

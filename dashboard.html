@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My account - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <script src="static/auth.js"></script>
+    <script>
+        /* Doctors, administrators and reception have their own workspace pages. */
+        (function () { var u = Auth.user(); var home = { Doctor: 'doctor.html', Admin: 'admin.html', Receptionist: 'reception.html', Patient: 'patient.html', Billing: 'billing-desk.html', Pharmacist: 'pharmacy-desk.html', Lab: 'lab-desk.html', Visitor: 'visitor-desk.html' }[u && u.role]; if (home) location.replace(home); })();
+    </script>
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell">
+        <div class="hub-top">
+            <a class="hub-brand" href="index.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+        </div>
+        <h1 class="hub-hello" id="hello">Welcome</h1>
+        <p class="hub-sub" id="sub"></p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell hub-main">
+    <nav class="caps" id="caps" aria-label="What would you like to do?"></nav>
+</main>
+
+<script src="static/app.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;                       // app.js already sent them to the login page
+
+        /* What each kind of account can open. The role comes from the account, never from a choice. */
+        var T = {
+            patients:     ['patients.html', 'people-fill', 'Patients', 'Find, register and update'],
+            staff:        ['staff.html', 'person-badge-fill', 'Staff', 'Everyone who works here'],
+            appointments: ['appointments.html', 'calendar2-check-fill', 'Appointments', 'Book visits'],
+            queue:        ['queue.html', 'clock-history', 'Waiting room', 'Who is next'],
+            consultation: ['consultation.html', 'clipboard2-pulse-fill', 'Consultation', 'Notes and diagnosis'],
+            lab:          ['lab.html', 'droplet-half', 'Laboratory', 'Test requests and results'],
+            pharmacy:     ['pharmacy.html', 'capsule-pill', 'Pharmacy', 'Stock and dispensing'],
+            billing:      ['billing.html', 'receipt', 'Billing', 'Invoices and payments'],
+            bookings:     ['bookings.html', 'clock-history', 'Booked visits', 'View and cancel'],
+            mybook:       ['bookings.html', 'clock-history', 'My appointments', 'Upcoming visits'],
+            schedule:     ['bookings.html', 'clock-history', 'My schedule', 'Booked patients'],
+            book:         ['appointments.html', 'calendar2-check-fill', 'Book an appointment', 'Choose a doctor and a time'],
+            visit:        ['contact.html', 'clock-history', 'Visiting information', 'Hours and how to reach us']
+        };
+        var BY_ROLE = {
+            Admin:        ['patients', 'staff', 'appointments', 'bookings', 'consultation', 'lab', 'pharmacy', 'billing'],
+            Doctor:       ['consultation', 'schedule', 'queue', 'patients', 'lab'],
+            Receptionist: ['patients', 'appointments', 'bookings', 'queue'],
+            Lab:          ['lab'],
+            Pharmacist:   ['pharmacy'],
+            Billing:      ['billing', 'patients'],
+            Patient:      ['book', 'mybook', 'visit'],
+            Visitor:      ['visit']
+        };
+        var tiles = (BY_ROLE[u.role] || ['visit']).map(function (k) { return T[k]; });
+        var isStaff = ['Patient', 'Visitor'].indexOf(u.role) < 0;
+
+        var h = new Date().getHours();
+        document.getElementById('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + (u.role === 'Doctor' ? 'Dr. ' + u.last : u.first);
+        document.getElementById('sub').textContent = isStaff
+            ? u.role + ' · ' + new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+            : 'Signed in as ' + u.role.toLowerCase() + '.';
+
+        document.getElementById('caps').innerHTML = tiles.map(function (t) {
+            return '<a class="cap" href="' + t[0] + '"><span class="cap-l"><i data-i="' + t[1] + '"></i></span>' +
+                   '<span class="cap-r"><strong>' + t[2] + '</strong><small>' + t[3] + '</small></span></a>';
+        }).join('');
+        HMS.paint(document.getElementById('caps'));
+    })();
+</script>
+</body>
+</html>

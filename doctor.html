@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Doctor workspace - FA Hospital</title>
+    <link href="static/bootstrap.min.css" rel="stylesheet">
+    <link href="static/app.css" rel="stylesheet">
+    <link href="static/doctor.css" rel="stylesheet">
+    <link href="static/notify.css" rel="stylesheet">
+    <link href="static/theme.css" rel="stylesheet">
+    <script src="static/theme.js"></script>
+</head>
+<body class="app" data-roles="Doctor">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="hub-band dr-band">
+    <svg class="hub-art" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M0 196H430L448 172L470 212L496 146L520 196H1000" fill="none" stroke="rgba(31,162,79,.5)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="shell wide">
+        <div class="hub-top">
+            <a class="hub-brand" href="index.html" style="color:#fff;text-decoration:none">
+                <img class="hub-logo" src="static/photos/logo.png" alt=""> FA Hospital
+            </a>
+            <div class="dr-top-right">
+                <a class="dr-me" id="me" href="doctor-profile.html" aria-label="Open my profile">
+                    <span class="av" id="av">DR</span>
+                    <span class="who"><strong id="meName">Doctor</strong><span>My profile</span></span>
+                </a>
+                <a class="signout" href="index.html" data-signout><i data-i="box-arrow-right"></i> Log out</a>
+            </div>
+        </div>
+        <h1 class="hub-hello" id="hello">Welcome</h1>
+        <p class="dr-glance" id="glance"></p>
+    </div>
+</header>
+
+<main id="main" tabindex="-1" class="shell wide dr-main">
+
+    <!-- The patient in the room right now -->
+    <section class="now-cap" aria-labelledby="nowName">
+        <div class="now-l">
+            <svg class="now-ecg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M0 36H96L106 28L116 44L130 8L144 36H300"/>
+            </svg>
+            <small id="nowSmall">Now serving</small>
+            <span class="num" id="nowTicket"></span>
+            <span class="timer" id="timer" aria-hidden="true"></span>
+        </div>
+        <div class="now-r" id="nowR"></div>
+    </section>
+
+    <div class="note ok dr-note" id="msg" role="status" hidden>
+        <i data-i="check-circle-fill"></i>
+        <span id="msgText"></span>
+    </div>
+
+    <div class="dr-grid">
+
+        <div class="dr-col">
+            <section class="card" aria-labelledby="schH">
+                <div class="card-h">
+                    <h2 id="schH">Today's schedule</h2>
+                    <a href="bookings.html">Full schedule</a>
+                </div>
+                <ol class="tl" id="timeline"></ol>
+            </section>
+        </div>
+
+        <div class="dr-col">
+            <div class="find">
+                <label class="finder" for="pq">
+                    <i data-i="search"></i>
+                    <input id="pq" type="search" placeholder="Name, ID or phone" aria-label="Find a patient by name, ID or phone" autocomplete="off">
+                </label>
+                <div class="pres" id="pres" aria-live="polite"></div>
+            </div>
+
+            <nav class="dr-caps" id="caps" aria-label="Doctor tools"></nav>
+
+            <section class="card" aria-labelledby="labH">
+                <div class="card-h">
+                    <h2 id="labH">Laboratory</h2>
+                    <a href="lab.html">Open laboratory</a>
+                </div>
+                <ul class="rows" id="labRows"></ul>
+            </section>
+        </div>
+
+    </div>
+
+    <p class="dr-foot">
+        Patients, visits and laboratory are saved in the database. <button class="linklike" id="reset" type="button">Reset the demo data</button>
+    </p>
+</main>
+
+<script src="static/auth.js"></script>
+<script src="static/notify.js"></script>
+<script src="static/app.js"></script>
+<script src="static/flow.js"></script>
+<script>
+    (function () {
+        var u = Auth.user();
+        if (!u) return;                       // app.js already sent them to the login page
+
+        var F = HMS.flow;
+        var $ = function (id) { return document.getElementById(id); };
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+        var confirming = false;          // true while asking "call next anyway?"
+        function say(t) { $('msgText').textContent = t; $('msg').hidden = false; }
+
+
+        /* ---- Fixed parts of the header ---- */
+        var h = new Date().getHours();
+        $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', Dr. ' + u.last;
+        $('meName').textContent = 'Dr. ' + u.first + ' ' + u.last;
+        $('av').textContent = (u.first[0] + u.last[0]).toUpperCase();
+        var today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        /* ---- Time in the room ticks up from when the patient was called ---- */
+        var startedAt = null;
+        function tick() {
+            if (!startedAt) { $('timer').textContent = ''; return; }
+            var s = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+            $('timer').textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2) + ' in the room';
+        }
+        setInterval(tick, 1000);
+
+        function callNext() {
+            confirming = false;
+            F.callNext().then(function (r) {
+                if (!r.ok) return;                   // the server said no: a red message is already showing
+                if (r.called) {
+                    say((r.finished ? 'Finished with ' + r.finished.who + '. ' : '') + 'Now serving ' + F.ticket(r.called.ticket) + ', ' + r.called.who + '.');
+                } else {
+                    say((r.finished ? 'Finished with ' + r.finished.who + '. ' : '') + 'No one else is waiting. The room is free.');
+                }
+                render();
+                $('nowName').focus();
+            });
+        }
+
+        function render() {
+            var day = F.visits();
+            var cur = F.current();
+            var waiting = F.waiting();
+            var seen = F.seen().length;
+
+            $('glance').textContent = today + ' · ' + plural(day.length, 'patient', 'patients') + ' today, ' + seen + ' seen, ' + waiting.length + ' waiting';
+
+            /* The capsule */
+            var nx = waiting[0];
+            var upNext = nx
+                ? '<span class="lbl">Up next</span><span class="chip sage">' + F.ticket(nx.ticket) + '</span><span class="nm">' + esc(nx.who) + '</span>' +
+                  '<span class="eta">about ' + F.MINUTES_PER_VISIT + ' min wait</span>' +
+                  '<button class="btn-quiet btn-small" id="callNext" type="button"><i data-i="person-plus-fill"></i> Call next</button>'
+                : '<span class="lbl">No one else is waiting.</span>';
+
+            if (cur && confirming) {
+                upNext = '<div class="confirm" role="alert"><span><strong>' + esc(cur.who) + '\'s consultation is not completed.</strong> If you call the next patient now, this visit is marked as not completed.</span>' +
+                         '<span class="confirm-btns"><button class="btn-danger btn-small" id="callYes" type="button">Yes, call next</button>' +
+                         '<button class="btn-quiet btn-small" id="keep" type="button">Keep consulting</button></span></div>';
+            }
+
+            if (cur) {
+                startedAt = cur.startedAt || Date.now();
+                $('nowSmall').textContent = 'Now serving';
+                $('nowTicket').textContent = F.ticket(cur.ticket);
+                $('nowR').innerHTML =
+                    '<div class="now-tags"><span class="chip ok">In consultation</span>' +
+                    (cur.allergy ? '<span class="chip bad"><i data-i="exclamation-triangle-fill"></i> Allergy: ' + esc(cur.allergy) + '</span>'
+                                 : '<span class="chip mute">No known allergies</span>') + '</div>' +
+                    '<h2 class="now-name" id="nowName" tabindex="-1">' + esc(cur.who) + '</h2>' +
+                    '<p class="now-meta">' + (cur.age ? cur.age + ' years · ' : '') + esc(cur.pid || cur.rec) + '</p>' +
+                    '<p class="now-reason">' + esc(cur.why) + '</p>' +
+                    '<div class="now-actions">' +
+                    '<a class="btn-main" href="consultation.html"><i data-i="clipboard2-pulse-fill"></i> Open consultation</a>' +
+                    '<a class="btn-quiet" href="lab.html"><i data-i="droplet-half"></i> Request a test</a></div>' +
+                    '<div class="up-next' + (confirming ? ' is-confirm' : '') + '">' + upNext + '</div>';
+            } else {
+                startedAt = null;
+                $('nowSmall').textContent = F.ROOM;
+                $('nowTicket').textContent = 'Free';
+                $('nowR').innerHTML =
+                    '<div class="now-tags"><span class="chip mute">No patient in the room</span></div>' +
+                    '<h2 class="now-name" id="nowName" tabindex="-1">' + (nx ? 'Ready for the next patient' : 'No one is waiting') + '</h2>' +
+                    '<p class="now-meta">' + (nx ? plural(waiting.length, 'patient is', 'patients are') + ' waiting.' : 'Patients appear here after reception checks them in.') + '</p>' +
+                    (nx ? '<div class="now-actions"><button class="btn-main" id="callNext" type="button"><i data-i="person-plus-fill"></i> Call ' + F.ticket(nx.ticket) + ', ' + esc(nx.who) + '</button></div>' : '') +
+                    '<div class="up-next"><a class="btn-quiet btn-small" href="queue.html"><i data-i="clock-history"></i> Open the waiting room</a></div>';
+            }
+            tick();
+
+            /* Timeline */
+            var cls = { done: 'is-done', now: 'is-now', wait: 'is-wait', booked: '' };
+            $('timeline').innerHTML = day.map(function (v) {
+                var c = { done: v.incomplete ? '<span class="chip warn">Not completed</span>' : '<span class="chip mute">Done</span>',
+                          now: '<span class="chip ok">In consultation</span>',
+                          wait: '<span class="chip sage">Waiting · ' + F.ticket(v.ticket) + '</span>',
+                          booked: '<span class="chip mute">Booked</span>' }[v.state];
+                return '<li class="' + cls[v.state] + '"><span class="t">' + v.time + '</span><span class="pt"></span>' +
+                       '<span><span class="nm">' + esc(v.who) + '</span><span class="why">' + esc(v.why) + '</span></span>' + c + '</li>';
+            }).join('');
+
+            /* Lab results ready first, then what is still in progress */
+            var labs = F.labs.load().slice().sort(function (a, b) { return (b.stage === 4) - (a.stage === 4); });
+            var ready = labs.filter(function (l) { return l.stage === 4; }).length;
+
+            /* Doctor tools */
+            var tools = [
+                ['consultation.html', 'clipboard2-pulse-fill', 'Consultation', 'Notes and diagnosis', cur ? '<span class="chip ok">In progress</span>' : ''],
+                ['bookings.html',     'clock-history',         'My schedule',  'Booked patients',      '<span class="cap-n">' + day.length + '</span>'],
+                ['queue.html',        'clock-history',         'Waiting room', 'Who is next',          '<span class="cap-n">' + waiting.length + '</span>'],
+                ['patients.html',     'people-fill',           'Patients',     'Find, register and update', ''],
+                ['lab.html',          'droplet-half',          'Laboratory',   'Test requests and results', ready ? '<span class="cap-n alert" title="Results ready">' + ready + '</span>' : '']
+            ];
+            $('caps').innerHTML = tools.map(function (t) {
+                return '<a class="cap" href="' + t[0] + '"><span class="cap-l"><i data-i="' + t[1] + '"></i></span>' +
+                       '<span class="cap-r"><span class="txt"><strong>' + t[2] + '</strong><small>' + t[3] + '</small></span>' + t[4] + '</span></a>';
+            }).join('');
+
+            /* Lab */
+            $('labRows').innerHTML = labs.length ? labs.map(function (l) {
+                var status = l.stage === 4
+                    ? (l.abnormal ? '<span class="chip bad">Abnormal · review</span>' : '<span class="chip ok">Ready</span>')
+                    : '<span class="chip mute">' + F.STAGES[l.stage - 1] + '</span>';
+                return '<li><span class="txt"><span class="nm">' + esc(l.who) + '</span><span class="why">' + esc(l.test) + '</span></span>' + status + '</li>';
+            }).join('') : '<li class="empty-line">No test requests.</li>';
+
+            renderSearch();
+            HMS.paint(document.body);
+        }
+
+        /* ---- Patient search: name, ID or phone ---- */
+        function renderSearch() {
+            var t = $('pq').value.trim().toLowerCase(), d = HMS.digits(t);
+            if (!t) { $('pres').innerHTML = ''; return; }
+            var hits = F.patients.load().filter(function (p) {
+                return p.name.toLowerCase().indexOf(t) > -1 || p.id.toLowerCase().indexOf(t) > -1 ||
+                       (d.length > 2 && HMS.digits(p.phone).indexOf(d) > -1);
+            }).slice(0, 5);
+            if (!hits.length) { $('pres').innerHTML = '<div class="card res-none"><strong>No patient matches "' + esc($('pq').value.trim()) + '"</strong><span class="muted">Check the spelling, or ask reception to register them.</span></div>'; return; }
+            var today = F.visits();
+            $('pres').innerHTML = '<ul class="card res-list">' + hits.map(function (p) {
+                var v = today.filter(function (x) { return x.pid === p.id; })[0];
+                var tag = !v ? '' : { now: '<span class="chip ok">In the room</span>', wait: '<span class="chip sage">Waiting · ' + F.ticket(v.ticket) + '</span>',
+                                      booked: '<span class="chip mute">Booked today</span>', done: '<span class="chip mute">Seen today</span>' }[v.state];
+                return '<li><a href="patients.html?q=' + encodeURIComponent(p.id) + '"><span class="txt"><span class="nm">' + esc(p.name) + '</span>' +
+                       '<span class="why">' + p.id + ' · ' + p.phone + '</span></span>' + tag + '</a></li>';
+            }).join('') + '</ul>';
+        }
+        $('pq').addEventListener('input', renderSearch);
+        $('pq').addEventListener('keydown', function (e) { if (e.key === 'Escape') { this.value = ''; renderSearch(); } });
+
+        document.addEventListener('click', function (e) {
+            if (e.target.closest('#callYes')) { callNext(); return; }
+            if (e.target.closest('#keep')) { confirming = false; render(); return; }
+            if (e.target.closest('#callNext')) {
+                if (F.current() && !confirming) { confirming = true; render(); var y = $('callYes'); if (y) y.focus(); }
+                else callNext();
+            }
+        });
+        $('reset').addEventListener('click', function () {
+            F.reset();
+            say('The demo data is back to the start.');
+        });
+        F.on(render);               // also updates when the waiting room or consultation page changes something
+        render();
+    })();
+</script>
+</body>
+</html>
